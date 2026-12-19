@@ -11,7 +11,7 @@
 set -eu
 
 # Set by `bun run docker:release`: the Docker Hub repository the releases are pushed to.
-IMAGE_REPO=""
+IMAGE_REPO="bangdeptrai/vendra"
 
 image="$IMAGE_REPO:${VENDRA_VERSION:-latest}"
 port="${VENDRA_PORT:-20080}"

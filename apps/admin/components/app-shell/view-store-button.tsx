@@ -2,9 +2,9 @@ import { ExternalLink } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
 
-const STOREFRONT_URL = process.env.NEXT_PUBLIC_STOREFRONT_URL
-
 export function ViewStoreButton() {
+  // Read per request (a server component), so one image works on any domain.
+  const STOREFRONT_URL = process.env.STOREFRONT_URL
   if (!STOREFRONT_URL) return null
   return (
     <Button

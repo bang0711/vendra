@@ -25,11 +25,9 @@ export function SidebarBrand() {
               className="h-6 text-brand"
             />
           </span>
+
           <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:sr-only">
             <span className="truncate text-sm font-semibold">Vendra</span>
-            <span className="truncate text-xs text-sidebar-foreground/70">
-              Admin
-            </span>
           </span>
         </SidebarMenuButton>
       </SidebarMenuItem>

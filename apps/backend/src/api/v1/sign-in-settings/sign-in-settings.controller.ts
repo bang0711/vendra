@@ -1,0 +1,74 @@
+import { Elysia } from "elysia"
+
+import { authPlugin, reloadAuth } from "../../../lib/auth"
+import { SignInSettingsModel } from "./sign-in-settings.model"
+import { SignInSettingsService } from "./sign-in-settings.service"
+import { SocialProviderService } from "./social-provider.service"
+
+export const signInSettingsController = new Elysia({
+  prefix: "/sign-in-settings",
+  tags: ["Sign-in settings"],
+})
+  .use(authPlugin)
+  .get("/public", () => SignInSettingsService.public(), {
+    response: SignInSettingsModel.public,
+    detail: {
+      summary: "App name and sign-in methods (public, for the sign-in page)",
+    },
+  })
+  .get("", () => SignInSettingsService.get(), {
+    owner: true,
+    response: SignInSettingsModel.settings,
+    detail: { summary: "Sign-in settings" },
+  })
+  .put(
+    "",
+    async ({ body, status }) =>
+      (await SignInSettingsService.update(body)) ??
+      status(422, { message: "Keep at least one sign-in method on." }),
+    {
+      owner: true,
+      body: SignInSettingsModel.update,
+      response: {
+        200: SignInSettingsModel.settings,
+        422: SignInSettingsModel.invalid,
+      },
+      detail: { summary: "Update sign-in settings" },
+    }
+  )
+  .put(
+    "/providers/:id",
+    async ({ params, body, status }) => {
+      const provider = await SocialProviderService.saveCredentials(
+        params.id,
+        body
+      )
+      if (!provider) return status(422, { message: "Enter the client secret." })
+      await reloadAuth() // new keys take effect without a restart
+      return provider
+    },
+    {
+      owner: true,
+      params: SignInSettingsModel.providerId,
+      body: SignInSettingsModel.credentials,
+      response: {
+        200: SignInSettingsModel.provider,
+        422: SignInSettingsModel.invalid,
+      },
+      detail: { summary: "Save a social provider's client ID and secret" },
+    }
+  )
+  .delete(
+    "/providers/:id",
+    async ({ params }) => {
+      const provider = await SocialProviderService.clearCredentials(params.id)
+      await reloadAuth()
+      return provider
+    },
+    {
+      owner: true,
+      params: SignInSettingsModel.providerId,
+      response: SignInSettingsModel.provider,
+      detail: { summary: "Remove a provider's keys saved in admin" },
+    }
+  )

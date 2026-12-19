@@ -37,6 +37,7 @@ function Logo({ variant = "horizontal", markClassName, ...props }: LogoProps) {
           d={MARK}
         />
       )}
+
       {variant !== "symbol" && (
         <path
           fill="currentColor"

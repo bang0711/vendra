@@ -1,0 +1,10 @@
+# The admin's site; deployment/Caddyfile imports it and adds the storefront's.
+{$ADMIN_SITE} {
+	handle /api/* {
+		reverse_proxy backend:3002
+	}
+
+	handle {
+		reverse_proxy admin:3001
+	}
+}

@@ -11,6 +11,7 @@ export function PagePlaceholder({ title }: { title: string }) {
     <Empty className="flex-1">
       <EmptyHeader>
         <EmptyTitle>{title}</EmptyTitle>
+
         <EmptyDescription>This section is coming soon.</EmptyDescription>
       </EmptyHeader>
     </Empty>

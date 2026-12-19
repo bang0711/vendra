@@ -13,6 +13,7 @@ export function NavGroup({ group }: { group: NavGroupType }) {
   return (
     <SidebarGroup>
       {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+
       <SidebarGroupContent>
         <SidebarMenu>
           {group.items.map((item) => (

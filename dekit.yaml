@@ -4,13 +4,19 @@
 tasks:
   # Postgres from docker-compose.yml
   db:
-    cmd: docker compose up postgres
-    ready: { cmd: "docker compose exec -T postgres pg_isready -U postgres -d vendra" }
+    cmd: docker compose up --menu=false postgres
+    ready:
+      cmd: docker compose exec -T postgres pg_isready -U postgres -d vendra
+    stop: SIGINT
+  # Mailpit from docker-compose.yml: dev inbox at http://localhost:8025
+  mail:
+    cmd: docker compose up --menu=false mailpit
+    ready: { tcp: 1025 }
     stop: SIGINT
   backend:
     cmd: bun run dev
     cwd: apps/backend
-    deps: [db]
+    deps: [db, mail]
     ready: { tcp: 3002 }
   admin:
     cmd: bun run dev
@@ -22,3 +28,8 @@ tasks:
     cwd: apps/storefront
     deps: [backend]
     ready: { tcp: 3000 }
+  # The install wizard (apps/onboarding): installs into .vendra-dev; `bun run install:reset` wipes it
+  onboarding:
+    cmd: bun run dev
+    cwd: apps/onboarding
+    ready: { tcp: 3003 }

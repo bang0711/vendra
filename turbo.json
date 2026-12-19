@@ -1,6 +1,15 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
+  "globalPassThroughEnv": [
+    "API_URL",
+    "STOREFRONT_URL",
+    "VENDRA_DIR",
+    "TEMPLATES_DIR",
+    "EXIT_AFTER_INSTALL",
+    "NODE_ENV",
+    "VENDRA_IMAGE"
+  ],
   "tasks": {
     "build": {
       "dependsOn": [

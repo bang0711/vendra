@@ -31,6 +31,7 @@ export function NavItem({
         tooltip={title}
       >
         {icon}
+
         <span>{title}</span>
       </SidebarMenuButton>
     </SidebarMenuItem>

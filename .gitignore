@@ -56,3 +56,6 @@ skills-lock.json
 opencode.json
 CLAUDE.md
 AGENTS.md
+
+# Test install made by the installer under `bun run dev` (apps/onboarding)
+.vendra-dev

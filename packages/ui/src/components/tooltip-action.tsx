@@ -21,6 +21,7 @@ function TooltipAction({ label, children, side, align }: TooltipActionProps) {
   return (
     <Tooltip>
       <TooltipTrigger render={children} />
+
       <TooltipContent side={side} align={align}>
         {label}
       </TooltipContent>

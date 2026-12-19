@@ -1,11 +1,11 @@
 "use client"
 
-import * as React from "react"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
+import { XIcon } from "lucide-react"
+import * as React from "react"
 
 import { Button } from "@workspace/ui/components/button"
-import { XIcon } from "lucide-react"
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -49,6 +49,7 @@ function SheetContent({
   return (
     <SheetPortal>
       <SheetOverlay />
+
       <SheetPrimitive.Popup
         data-slot="sheet-content"
         data-side={side}
@@ -59,6 +60,7 @@ function SheetContent({
         {...props}
       >
         {children}
+
         {showCloseButton && (
           <SheetPrimitive.Close
             data-slot="sheet-close"
@@ -70,8 +72,8 @@ function SheetContent({
               />
             }
           >
-            <XIcon
-            />
+            <XIcon />
+
             <span className="sr-only">Close</span>
           </SheetPrimitive.Close>
         )}

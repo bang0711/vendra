@@ -1,0 +1,42 @@
+// How people sign in to admin, edited on Admin > Sign-in. Always a single row (id 1).
+model SignInSettings {
+  id         Int        @id @default(1)
+  // Shown on the sign-in page and in sign-in emails.
+  appName    String     @default("Vendra")
+  // On by default so the first person can create an account before any provider is set up.
+  password   Boolean    @default(true)
+  emailCode  Boolean    @default(true)
+  magicLink  Boolean    @default(true)
+  // Restricted by default: after the owner signs up, nobody else gets in until they allow it.
+  signUpMode SignUpMode @default(RESTRICTED)
+  // Who may create an account when signUpMode is RESTRICTED: "ann@acme.com" or "@acme.com".
+  allowlist  String[]   @default([])
+  // The first account ever created; only it may change these settings and provider keys.
+  // Restrict: deleting the owner would let the next sign-up take over.
+  ownerId    String?    @unique
+  owner      User?      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  updatedAt  DateTime   @updatedAt
+
+  @@map("sign_in_settings")
+}
+
+enum SignUpMode {
+  // Anyone who completes a sign-in method gets an account.
+  PUBLIC
+  // Only allowlisted emails get an account; existing accounts still sign in.
+  RESTRICTED
+}
+
+// One row per social sign-in provider (Google, GitHub, ...) that was ever switched or configured.
+model SocialProvider {
+  // The Better Auth provider id: "google", "github", ...
+  id           String   @id
+  enabled      Boolean  @default(false)
+  // Keys entered in admin (Admin > Sign-in > Configure); the provider is offered only with both.
+  clientId     String?
+  // Encrypted with BETTER_AUTH_SECRET; never sent to the browser.
+  clientSecret String?
+  updatedAt    DateTime @updatedAt
+
+  @@map("social_provider")
+}

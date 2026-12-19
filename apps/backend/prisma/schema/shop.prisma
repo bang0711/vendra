@@ -1,0 +1,15 @@
+// A merchant's shop. Its storefront is found by `slug`; the owner manages it in admin.
+// shortcut: one owner, no staff; add a ShopMember table when shops need more people.
+model Shop {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  ownerId   String
+  // No cascade: deleting a user must not silently delete their shops (and later, orders).
+  owner     User     @relation(fields: [ownerId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId])
+  @@map("shop")
+}

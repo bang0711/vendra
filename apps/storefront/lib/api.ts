@@ -1,7 +1,13 @@
 import { createApi } from "@workspace/api"
 
-const url = process.env.NEXT_PUBLIC_API_URL
-if (!url) throw new Error("NEXT_PUBLIC_API_URL is not set (see .env.example)")
+// Server: API_URL, the backend's address as this server reaches it (read at runtime).
+// Browser: NEXT_PUBLIC_API_URL in development, where the backend has its own port; in production
+// it's unset and the reverse proxy serves the API on this same origin, under /api.
+const url =
+  typeof window === "undefined"
+    ? (process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL)
+    : (process.env.NEXT_PUBLIC_API_URL ?? window.location.origin)
+if (!url) throw new Error("API_URL is not set (see .env.example)")
 
 /**
  * The backend, typed: `await api.health.check()` → `{ data, error, status }`.

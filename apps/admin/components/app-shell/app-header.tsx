@@ -11,8 +11,11 @@ export function AppHeader() {
       <TooltipAction label="Toggle sidebar" side="bottom" align="start">
         <SidebarTrigger />
       </TooltipAction>
+
       <Separator orientation="vertical" className="my-auto h-4" />
+
       <HeaderBreadcrumb />
+
       <div className="ml-auto">
         <ViewStoreButton />
       </div>

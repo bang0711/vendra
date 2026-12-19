@@ -21,6 +21,7 @@ export function HeaderBreadcrumb() {
         {trail.map((label, i) => (
           <Fragment key={label}>
             {i > 0 && <BreadcrumbSeparator />}
+
             <BreadcrumbItem>
               <BreadcrumbPage className="truncate">{label}</BreadcrumbPage>
             </BreadcrumbItem>

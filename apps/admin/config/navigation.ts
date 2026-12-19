@@ -1,11 +1,13 @@
 import {
   FileText,
   House,
+  KeyRound,
   Package,
   Palette,
   PanelsTopLeft,
   ReceiptText,
   Settings,
+  SunMoon,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -15,6 +17,7 @@ export type NavGroup = { label?: string; items: NavItem[] }
 
 export const NAV_GROUPS: NavGroup[] = [
   {
+    label: "Shop",
     items: [
       { title: "Home", href: "/", icon: House },
       { title: "Orders", href: "/orders", icon: ReceiptText },
@@ -32,6 +35,14 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/storefront/navigation",
         icon: PanelsTopLeft,
       },
+    ],
+  },
+  {
+    // This admin app itself, not the shop.
+    label: "Admin",
+    items: [
+      { title: "Sign-in", href: "/admin/sign-in", icon: KeyRound },
+      { title: "Appearance", href: "/admin/appearance", icon: SunMoon },
     ],
   },
 ]

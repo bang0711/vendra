@@ -1,0 +1,31 @@
+/** Where people will open each app, e.g. https://admin.example.com; the storefront is optional. */
+export type Addresses = {
+  adminUrl: string
+  storefront: boolean
+  storefrontUrl: string
+}
+
+/** The install's own Postgres container, or an external database by its URL. */
+export type Database = { external: boolean; url: string }
+
+/** off: emails are printed in the backend log; mailpit: a test inbox catches them. */
+export type EmailMode = "off" | "smtp" | "mailpit"
+
+/** Email for sign-in codes and links; the SMTP fields count only in smtp mode. */
+export type Smtp = {
+  mode: EmailMode
+  host: string
+  port: string
+  user: string
+  pass: string
+  from: string
+}
+
+/** The admin's first account; it owns the admin. */
+export type Owner = { email: string; password: string }
+
+export type ActionResult = { ok: true } | { ok: false; error: string }
+
+/** A database connection test: what was found there, or why it failed. */
+export type TestResult =
+  { ok: true; detail: string } | { ok: false; error: string }

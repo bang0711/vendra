@@ -16,6 +16,7 @@ function ThemeProvider({
       {...props}
     >
       <ThemeHotkey />
+
       {children}
     </NextThemesProvider>
   )
@@ -47,7 +48,8 @@ function ThemeHotkey() {
         return
       }
 
-      if (event.key.toLowerCase() !== "d") {
+      // Browser autofill fires keydown events without a `key`.
+      if (event.key?.toLowerCase() !== "d") {
         return
       }
 

@@ -1,0 +1,15 @@
+# Built into the vendra image (the caddy role). One site per address in .env; vendra.sh runs
+# Caddyfile.admin alone when the storefront is off (STOREFRONT_SITE empty).
+# An https:// address gets its certificate automatically (the domain must point at this server,
+# with ports 80 and 443 open).
+import Caddyfile.admin
+
+{$STOREFRONT_SITE} {
+	handle /api/* {
+		reverse_proxy backend:3002
+	}
+
+	handle {
+		reverse_proxy storefront:3000
+	}
+}

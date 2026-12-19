@@ -116,3 +116,7 @@ storefront, so the browser only ever talks to one origin per site.
 ## Brand
 
 The logo files and their usage rules are in [brand/](brand/GUIDELINES.md).
+
+## License
+
+[MIT](LICENSE)

@@ -1,6 +1,7 @@
 {
   "name": "vendra",
   "version": "0.0.1",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "dev": "bash scripts/dev-setup.sh && dekit up && dekit reload --yes && dekit start '*'; dekit attach",

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://dekit.run/schemas/dekit.json
+# bun dev: start everything and open the dashboard (q then q stops all, q then d leaves it running)
+# bun dev:bg: start without the dashboard | bun attach: open it | bun down: stop everything
+tasks:
+  # Postgres from docker-compose.yml
+  db:
+    cmd: docker compose up postgres
+    ready: { cmd: "docker compose exec -T postgres pg_isready -U postgres -d vendra" }
+    stop: SIGINT
+  backend:
+    cmd: bun run dev
+    cwd: apps/backend
+    deps: [db]
+    ready: { tcp: 3002 }
+  admin:
+    cmd: bun run dev
+    cwd: apps/admin
+    deps: [backend]
+    ready: { tcp: 3001 }
+  storefront:
+    cmd: bun run dev
+    cwd: apps/storefront
+    deps: [backend]
+    ready: { tcp: 3000 }

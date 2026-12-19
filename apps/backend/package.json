@@ -1,15 +1,33 @@
 {
   "name": "backend",
   "version": "1.0.50",
+  "private": true,
+  "type": "module",
+  "types": "./src/index.ts",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "bun run --watch src/index.ts"
+    "dev": "bun run --watch src/index.ts",
+    "build": "prisma generate && bun build src/index.ts --target bun --outdir dist",
+    "start": "bun dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:studio": "prisma studio",
+    "format": "prettier --write \"**/*.{ts,tsx}\" --ignore-path ../../.prettierignore"
   },
   "dependencies": {
-    "elysia": "latest"
+    "@elysiajs/cors": "^1.4.3",
+    "@elysiajs/openapi": "^1.4.17",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "better-auth": "^1.7.31",
+    "elysia": "^1.4.33",
+    "elysia-rate-limit": "4.6.3"
   },
   "devDependencies": {
-    "bun-types": "latest"
-  },
-  "module": "src/index.js"
+    "bun-types": "latest",
+    "dotenv": "^18.0.10",
+    "prisma": "7.10.1",
+    "typescript": "^5"
+  }
 }

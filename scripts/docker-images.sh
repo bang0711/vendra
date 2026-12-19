@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the vendra image (every part of Vendra, see the root Dockerfile), tagged
 # <namespace>/vendra:<version> and :latest; with --push, pushes both to Docker Hub
-# (run `docker login` first) and points install.sh at <namespace>/vendra.
+# (run `docker login` first) and points install.sh and uninstall.sh at <namespace>/vendra.
 #
 #   scripts/docker-images.sh [--push] [namespace] [version]
 #
@@ -38,12 +38,15 @@ if $push; then
   docker push "$image:$version"
   docker push "$image:latest"
 
-  # install.sh (served from GitHub) installs whatever repository it names.
-  sed -i.bak "s#^IMAGE_REPO=.*#IMAGE_REPO=\"$image\"#" install.sh && rm install.sh.bak
+  # install.sh and uninstall.sh (served from GitHub) use whatever repository they name.
+  for script in install.sh uninstall.sh; do
+    sed -i.bak "s#^IMAGE_REPO=.*#IMAGE_REPO=\"$image\"#" "$script" && rm "$script.bak"
+  done
   repo=$(git remote get-url origin | sed -E 's#^(git@github.com:|https://github.com/)##; s#\.git$##')
   echo
   echo "Published $image:$version."
-  [ -z "$(git status --porcelain install.sh)" ] || echo "install.sh now installs $image: commit and push it."
+  [ -z "$(git status --porcelain install.sh uninstall.sh)" ] ||
+    echo "install.sh and uninstall.sh now use $image: commit and push them."
   echo "Install with:"
   echo "  curl -fsSL https://raw.githubusercontent.com/$repo/main/install.sh | sh"
 fi

@@ -39,8 +39,9 @@ On a Linux server with [Docker](https://docs.docker.com/engine/install/):
 curl -fsSL https://raw.githubusercontent.com/bang0711/vendra/main/install.sh | sh
 ```
 
-Then open http://localhost:20080. For safety, the installer is reachable from the server
-itself only. On a remote server, connect from your own computer first:
+Then open http://localhost:20080. The installer runs in the background, so you can close the
+terminal, and it stops by itself once Vendra is installed. For safety, it's reachable from the
+server itself only. On a remote server, connect from your own computer first:
 
 ```sh
 ssh -L 20080:localhost:20080 you@your-server
@@ -59,6 +60,17 @@ The wizard asks for:
 Every answer stays editable afterwards as a setting in `.env`. See the
 [installer's README](apps/onboarding/README.md) for those settings, upgrades and the manual
 `docker run` command.
+
+### Uninstall
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/bang0711/vendra/main/uninstall.sh | sh
+```
+
+It lists what it will remove and asks you to type `uninstall` first. Everything goes: the
+containers, the images, and all the data (the database, the settings, the certificates). An
+external database is left alone. To keep the data for a later install, add `-s -- --keep-data`
+after `sh`.
 
 ## Develop
 

@@ -2,9 +2,9 @@
 # new version builds the image, pushes it to Docker Hub and makes a GitHub release (tag v1.2.3).
 # The same version again releases nothing. Pull requests to main only check the version.
 #
-# Needs 2 repository secrets (Settings > Secrets and variables > Actions):
-#   DOCKERHUB_USERNAME   the Docker Hub user that pushes
-#   DOCKERHUB_TOKEN      a Docker Hub access token with Read & Write
+# Needs, in Settings > Secrets and variables > Actions:
+#   DOCKERHUB_USERNAME   variable: the Docker Hub user that pushes
+#   DOCKERHUB_TOKEN      secret: a Docker Hub access token with Read & Write
 # The image goes to the repository install.sh names (IMAGE_REPO).
 name: Release
 
@@ -64,7 +64,7 @@ jobs:
 
       - uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - uses: docker/build-push-action@v6

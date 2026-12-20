@@ -1,0 +1,86 @@
+# Releases Vendra when the version in package.json goes up: every push to main checks it, and a
+# new version builds the image, pushes it to Docker Hub and makes a GitHub release (tag v1.2.3).
+# The same version again releases nothing. Pull requests to main only check the version.
+#
+# Needs 2 repository secrets (Settings > Secrets and variables > Actions):
+#   DOCKERHUB_USERNAME   the Docker Hub user that pushes
+#   DOCKERHUB_TOKEN      a Docker Hub access token with Read & Write
+# The image goes to the repository install.sh names (IMAGE_REPO).
+name: Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# One release at a time, never cancelled halfway.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the tags, to compare with earlier releases
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - id: check
+        run: bun scripts/check-version.ts
+
+  release:
+    needs: version
+    if: github.event_name == 'push' && needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the tag and the GitHub release
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - id: image
+        run: |
+          repo=$(sed -n 's/^IMAGE_REPO="\(.*\)"$/\1/p' install.sh)
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          # A prerelease (1.2.3-beta.1) doesn't move :latest, which install.sh downloads.
+          tags="$repo:$VERSION"
+          case "$VERSION" in *-*) ;; *) tags="$tags,$repo:latest" ;; esac
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.image.outputs.tags }}
+          # The installer starts every service from this exact image.
+          build-args: VENDRA_IMAGE=${{ steps.image.outputs.repo }}:${{ env.VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=''
+          case "$VERSION" in *-*) prerelease=--prerelease ;; esac
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --generate-notes $prerelease

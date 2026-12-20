@@ -1,6 +1,6 @@
 {
   "name": "vendra",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "license": "MIT",
   "private": true,
   "scripts": {
@@ -12,6 +12,7 @@
     "docker:clean": "dekit down; docker compose down --volumes --rmi all --remove-orphans",
     "docker:build": "bash scripts/docker-images.sh",
     "docker:release": "bash scripts/docker-images.sh --push",
+    "version:check": "bun scripts/check-version.ts",
     "install:reset": "[ -d .vendra-dev ] && (cd .vendra-dev && docker compose down --volumes); rm -rf .vendra-dev",
     "lint": "turbo lint",
     "lint:fix": "turbo lint -- --fix",

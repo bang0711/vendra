@@ -4,17 +4,20 @@ import { useState } from "react"
 
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
+import { Badge } from "@workspace/ui/components/reui/badge"
 import {
   Stepper,
   StepperContent,
   StepperPanel,
 } from "@workspace/ui/components/reui/stepper"
 
+import { STEPS } from "@/config/install-steps"
 import type { Addresses, Database, Owner, Smtp } from "@/lib/install-types"
 
 import { AddressesStep } from "./addresses-step"
@@ -59,6 +62,10 @@ export function InstallWizard({
           A few answers, then this sets up and starts every service on this
           server.
         </CardDescription>
+
+        <CardAction>
+          <Badge variant="outline">{`Step ${step} of ${STEPS.length}`}</Badge>
+        </CardAction>
       </CardHeader>
 
       <CardContent>

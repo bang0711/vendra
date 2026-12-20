@@ -44,11 +44,16 @@ banner() {
   printf '  %s▀█▀▀▀█▀▀▀█▀%s\n\n' "$brand" "$reset"
 }
 
-# A step shows as "○ Doing…" on a terminal, then turns into "✓ Done" on the same line.
-step() { [ -z "$tty" ] || printf '  %s○%s %s' "$dim" "$reset" "$1"; }
+# A step shows as "○ 2/3 Doing…" on a terminal, then turns into "✓ 2/3 Done" on the same line.
+# Set total before the first step.
+n=0 total=0
+step() {
+  n=$((n + 1))
+  [ -z "$tty" ] || printf '  %s○ %s/%s%s %s' "$dim" "$n" "$total" "$reset" "$1"
+}
 ok() {
   [ -z "$tty" ] || printf '\r\033[K'
-  printf '  %s✓%s %s\n' "$green" "$reset" "$1"
+  printf '  %s✓%s %s%s/%s%s %s\n' "$green" "$reset" "$dim" "$n" "$total" "$reset" "$1"
 }
 fail() {
   [ -z "$tty" ] || printf '\r\033[K'
@@ -66,12 +71,18 @@ command -v docker >/dev/null 2>&1 ||
   fail "Vendra runs on Docker. Install it first:" "https://docs.docker.com/engine/install/"
 docker info >/dev/null 2>&1 ||
   fail "Can't reach Docker." "Start it, or run this as a user in the docker group (or with: | sudo sh)."
+
+running=$(docker ps -q --filter "name=^$name\$")
+# Docker, then download and start, unless the installer is already up.
+if [ -n "$running" ]; then total=2; else total=3; fi
+step "Checking Docker…"
 ok "Docker is ready"
 
-if [ -n "$(docker ps -q --filter "name=^$name\$")" ]; then
+if [ -n "$running" ]; then
   # Its own port, which may differ from this run's VENDRA_PORT.
   url="http://localhost:$(docker port "$name" 20080 | sed -n '1s/.*://p')"
   port=${url##*:}
+  step "Finding the installer…"
   ok "The installer is already running"
 else
   step "Downloading Vendra (the first time takes a minute)…"

@@ -48,9 +48,18 @@ export function InstallStep({
     void install.run().then((finished) => finished || onFailed())
   }
 
+  // The first task not done yet: the one running, or the one that failed.
+  const current = TASKS.findIndex((task) => install.states[task.id] !== "done")
+
   if (install.started)
     return (
       <div className="flex flex-col gap-4">
+        {current >= 0 && (
+          <p className="text-sm text-muted-foreground">
+            {`Step ${current + 1} of ${TASKS.length}: ${TASKS[current]!.title}`}
+          </p>
+        )}
+
         <ItemGroup role="list" aria-live="polite">
           {TASKS.map((task) => (
             <TaskRow key={task.id} {...task} state={install.states[task.id]} />

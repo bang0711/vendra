@@ -53,11 +53,16 @@ banner() {
   printf '  %s▀█▀▀▀█▀▀▀█▀%s\n\n' "$brand" "$reset"
 }
 
-# A step shows as "○ Doing…" on a terminal, then turns into "✓ Done" on the same line.
-step() { [ -z "$tty" ] || printf '  %s○%s %s' "$dim" "$reset" "$1"; }
+# A step shows as "○ 2/3 Doing…" on a terminal, then turns into "✓ 2/3 Done" on the same line.
+# Set total before the first step.
+n=0 total=0
+step() {
+  n=$((n + 1))
+  [ -z "$tty" ] || printf '  %s○ %s/%s%s %s' "$dim" "$n" "$total" "$reset" "$1"
+}
 ok() {
   [ -z "$tty" ] || printf '\r\033[K'
-  printf '  %s✓%s %s\n' "$green" "$reset" "$1"
+  printf '  %s✓%s %s%s/%s%s %s\n' "$green" "$reset" "$dim" "$n" "$total" "$reset" "$1"
 }
 fail() {
   [ -z "$tty" ] || printf '\r\033[K'
@@ -79,6 +84,8 @@ containers=$(docker ps -aq --filter "$label"; docker ps -aq --filter "name=^$ins
 volumes=$(docker volume ls -q --filter "$label"; docker volume ls -q --filter "name=^$volume\$")
 networks=$(docker network ls -q --filter "$label")
 images=$(docker images --format '{{.Repository}}:{{.Tag}}' "$IMAGE_REPO")
+# The database and test-inbox images Vendra pulled; removed unless another container uses them.
+shared=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^(postgres:17|axllent/mailpit:v1)$' || true)
 
 if [ -z "$containers$volumes$networks$images" ]; then
   printf "  Vendra isn't installed on this server.\n\n"
@@ -102,6 +109,7 @@ elif [ -n "$volumes" ]; then
   printf '    • %sAll its data%s: the database, the settings and secrets, the HTTPS certificates\n' "$bold" "$reset"
 fi
 [ -z "$images" ] || printf '    • The Vendra images (%s)\n' "$IMAGE_REPO"
+[ -z "$shared" ] || printf '    • The images it pulled: %s, unless another container uses them\n' "$(printf '%s' "$shared" | tr '\n' ' ' | sed 's/ $//; s/ /, /g')"
 [ -z "$external" ] || printf '    %s• Your external database at %s is left alone%s\n' "$dim" "$external" "$reset"
 printf '\n'
 
@@ -111,12 +119,21 @@ if [ -z "$yes" ]; then
   (: </dev/tty) 2>/dev/null ||
     fail "Can't ask for confirmation here." "To go ahead anyway: ... | sh -s -- --yes"
   exec 3</dev/tty
-  printf '  Type %suninstall%s to confirm: ' "$bold" "$reset"
+  printf '  Remove all of this? %s[y/N]%s ' "$bold" "$reset"
   read -r answer <&3 || answer=''
   exec 3<&-
-  [ "$answer" = uninstall ] || fail "Cancelled; nothing was removed."
+  # No by default: Enter alone must never delete data.
+  case "$answer" in
+    [yY] | [yY][eE][sS]) ;;
+    *) fail "Cancelled; nothing was removed." ;;
+  esac
   printf '\n'
 fi
+
+# One step each: containers, data, images.
+[ -z "$containers" ] || total=$((total + 1))
+[ -z "$volumes" ] || [ -n "$keep_data" ] || total=$((total + 1))
+[ -z "$images$shared" ] || total=$((total + 1))
 
 if [ -n "$containers" ]; then
   step "Stopping Vendra…"
@@ -137,18 +154,23 @@ if [ -n "$volumes" ] && [ -z "$keep_data" ]; then
   ok "Deleted the data"
 fi
 
-if [ -n "$images" ]; then
+kept=''
+if [ -n "$images$shared" ]; then
   step "Removing the images…"
   # By name, not id: an id can carry other repositories' tags too.
   # shellcheck disable=SC2086
-  docker rmi $images >/dev/null
-  ok "Removed the Vendra images"
+  [ -z "$images" ] || docker rmi $images >/dev/null
+  # After the containers are gone, so only another app's container (running or stopped) keeps one.
+  for image in $shared; do
+    [ -z "$(docker ps -aq --filter "ancestor=$image")" ] && docker rmi "$image" >/dev/null 2>&1 ||
+      kept="$kept $image"
+  done
+  ok "Removed the images"
 fi
 
 printf '\n  %sVendra is uninstalled.%s\n' "$bold" "$reset"
 if [ -n "$keep_data" ]; then
   printf '  %sThe data is kept: installing again with install.sh picks it up.%s\n' "$dim" "$reset"
 fi
-others=$(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^(postgres:17|axllent/mailpit:v1)$' | tr '\n' ' ' || true)
-[ -z "$others" ] || printf '  %sKept the shared images %s(remove them with docker rmi).%s\n' "$dim" "$others" "$reset"
+[ -z "$kept" ] || printf '  %sKept%s: other containers still use them.%s\n' "$dim" "$kept" "$reset"
 printf '\n'

@@ -14,11 +14,15 @@ const dir =
 // Prisma's own lock id: a `prisma migrate` running at the same time waits for us, and we for it.
 const LOCK_ID = 72707369
 
-const sql = new SQL(process.env.DATABASE_URL ?? "")
+// Works through a transaction pooler too (Supabase on port 6543, PgBouncer), where each
+// transaction may get another server connection: no named prepared statements, and the lock is
+// taken per transaction, so it can't stay held on a pooled connection after we exit.
+const sql = new SQL({ url: process.env.DATABASE_URL ?? "", prepare: false })
 
 try {
-  await sql`SELECT pg_advisory_lock(${LOCK_ID})`
-  await sql`
+  await sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(${LOCK_ID})`
+    await tx`
     CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
       "id"                  VARCHAR(36) PRIMARY KEY NOT NULL,
       "checksum"            VARCHAR(64) NOT NULL,
@@ -29,6 +33,7 @@ try {
       "started_at"          TIMESTAMPTZ NOT NULL DEFAULT now(),
       "applied_steps_count" INTEGER NOT NULL DEFAULT 0
     )`
+  })
 
   const rows: { migration_name: string; finished_at: Date | null }[] =
     await sql`SELECT migration_name, finished_at FROM "_prisma_migrations" WHERE rolled_back_at IS NULL`
@@ -47,27 +52,37 @@ try {
     .sort()
   const pending = names.filter((name) => !applied.has(name))
 
+  let count = 0
   for (const name of pending) {
     const script = await Bun.file(join(dir, name, "migration.sql")).text()
-    const id = randomUUID()
     const checksum = createHash("sha256").update(script).digest("hex")
-    await sql`INSERT INTO "_prisma_migrations" (id, checksum, migration_name) VALUES (${id}, ${checksum}, ${name})`
 
-    try {
-      // One transaction per migration: a failing one leaves no half-applied schema.
-      await sql.begin((tx) => tx.unsafe(script))
-    } catch (error) {
-      await sql`UPDATE "_prisma_migrations" SET logs = ${String(error)} WHERE id = ${id}`
-      throw new Error(`Migration ${name} failed: ${error}`)
+    // One transaction per migration, with its record: a failing one leaves nothing behind, so
+    // the next start retries it.
+    const ran = await sql
+      .begin(async (tx) => {
+        await tx`SELECT pg_advisory_xact_lock(${LOCK_ID})`
+        // Another instance may have applied it while we waited for the lock.
+        const [done] =
+          await tx`SELECT 1 FROM "_prisma_migrations" WHERE migration_name = ${name} AND rolled_back_at IS NULL`
+        if (done) return false
+        await tx.unsafe(script)
+        await tx`INSERT INTO "_prisma_migrations" (id, checksum, migration_name, finished_at, applied_steps_count) VALUES (${randomUUID()}, ${checksum}, ${name}, now(), 1)`
+        return true
+      })
+      .catch((error: unknown) => {
+        throw new Error(`Migration ${name} failed: ${error}`)
+      })
+
+    if (ran) {
+      count++
+      console.log(`[migrate] applied ${name}`)
     }
-
-    await sql`UPDATE "_prisma_migrations" SET finished_at = now(), applied_steps_count = 1 WHERE id = ${id}`
-    console.log(`[migrate] applied ${name}`)
   }
 
   console.log(
-    pending.length
-      ? `[migrate] ${pending.length} migration(s) applied`
+    count
+      ? `[migrate] ${count} migration(s) applied`
       : "[migrate] database is up to date"
   )
 } catch (error) {

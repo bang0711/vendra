@@ -3,7 +3,6 @@
 import { Button } from "@workspace/ui/components/button"
 import { ItemGroup } from "@workspace/ui/components/item"
 
-import { MAILPIT_PORT } from "@/config/email-modes"
 import { TASKS } from "@/config/install-tasks"
 import { useInstall } from "@/hooks/use-install"
 import type { Addresses, Database, Owner, Smtp } from "@/lib/install-types"
@@ -15,8 +14,8 @@ import { TaskRow } from "./task-row"
 
 const EMAIL = {
   off: () => "Off (printed in the backend log)",
-  mailpit: () =>
-    `Test inbox, at http://localhost:${MAILPIT_PORT} on the server`,
+  mailpit: (smtp: Smtp) =>
+    `Test inbox, at http://localhost:${smtp.inboxPort} on the server`,
   smtp: (smtp: Smtp) => `${smtp.host}:${smtp.port}`,
 }
 

@@ -90,6 +90,8 @@ else
   # The release the image was built as, e.g. bangdeptrai/vendra:0.2.0 for :latest.
   release=$(docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$image" |
     sed -n 's/^VENDRA_IMAGE=.*://p')
+  # The installer runs its checks and services under that release name, without pulling.
+  [ -z "$release" ] || docker tag "$image" "$IMAGE_REPO:$release"
   ok "Downloaded Vendra ${release:-$image}"
 
   # An earlier install leaves its settings in the volume, marked INSTALLED_AT.

@@ -11,7 +11,8 @@ export type Database = { external: boolean; url: string }
 /** off: emails are printed in the backend log; mailpit: a test inbox catches them. */
 export type EmailMode = "off" | "smtp" | "mailpit"
 
-/** Email for sign-in codes and links; the SMTP fields count only in smtp mode. */
+/** Email for sign-in codes and links. host, port, user and pass count only in smtp mode;
+ * inboxPort only in mailpit mode; from in both. */
 export type Smtp = {
   mode: EmailMode
   host: string
@@ -19,6 +20,7 @@ export type Smtp = {
   user: string
   pass: string
   from: string
+  inboxPort: string
 }
 
 /** The admin's first account; it owns the admin. */

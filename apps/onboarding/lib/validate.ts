@@ -1,5 +1,7 @@
 import "server-only"
 
+import { INBOX_FROM } from "@/config/email-modes"
+
 import type { Addresses, Database, Owner, Smtp } from "./install-types"
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -90,16 +92,34 @@ export function databaseEnv(input: Database): Parsed<Record<string, string>> {
 
 /** The .env lines for email; all empty when it's off, the mailpit service for the test inbox. */
 export function smtpEnv(input: Smtp): Parsed<Record<string, string>> {
-  if (input.mode !== "smtp") {
-    const inbox = input.mode === "mailpit"
+  if (input.mode === "off")
     return {
       ok: true,
       value: {
-        SMTP_HOST: inbox ? "mailpit" : "",
-        SMTP_PORT: inbox ? "1025" : "",
+        SMTP_HOST: "",
+        SMTP_PORT: "",
         SMTP_USER: "",
         SMTP_PASS: "",
-        MAIL_FROM: inbox ? '"Vendra" <vendra@mailpit.local>' : "",
+        MAIL_FROM: "",
+      },
+    }
+
+  if (input.mode === "mailpit") {
+    const inboxPort = Number(input.inboxPort)
+    if (!Number.isInteger(inboxPort) || inboxPort < 1 || inboxPort > 65535)
+      return fail("Inbox port: enter a number from 1 to 65535.")
+    if (!ENV_SAFE.test(input.from) || input.from.length > 500)
+      return fail("From can't contain ' or line breaks.")
+
+    return {
+      ok: true,
+      value: {
+        SMTP_HOST: "mailpit",
+        SMTP_PORT: "1025",
+        SMTP_USER: "",
+        SMTP_PASS: "",
+        MAIL_FROM: input.from.trim() || INBOX_FROM,
+        MAILPIT_PORT: String(inboxPort),
       },
     }
   }

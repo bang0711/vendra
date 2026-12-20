@@ -55,7 +55,7 @@ const IMAGE = process.env.VENDRA_IMAGE ?? "vendra/vendra:latest"
 const DB_PROBE = `
 const url = new URL(process.env.DATABASE_URL)
 const host = url.hostname.replace(/^\\[|\\]$/g, "")
-const sql = new Bun.SQL(process.env.DATABASE_URL, { connectionTimeout: 10 })
+const sql = new Bun.SQL(process.env.DATABASE_URL, { connectionTimeout: 10, prepare: false })
 try {
   await Bun.dns.lookup(host).catch(() => {
     throw new Error("Can't find the host " + host + ". Check the spelling and its DNS.")
@@ -119,8 +119,9 @@ export async function writeConfig(input: {
     POSTGRES_PASSWORD: previous.POSTGRES_PASSWORD || secret(24),
     BETTER_AUTH_SECRET: previous.BETTER_AUTH_SECRET || secret(32),
     ...database.value,
-    ...smtp.value,
+    // The default; the test inbox's own port from the Email step replaces it.
     MAILPIT_PORT: String(MAILPIT_PORT),
+    ...smtp.value,
     VENDRA_IMAGE: IMAGE,
   }
 

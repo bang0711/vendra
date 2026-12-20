@@ -17,6 +17,7 @@ import {
   StepperPanel,
 } from "@workspace/ui/components/reui/stepper"
 
+import { MAILPIT_PORT } from "@/config/email-modes"
 import { STEPS } from "@/config/install-steps"
 import type { Addresses, Database, Owner, Smtp } from "@/lib/install-types"
 
@@ -50,6 +51,7 @@ export function InstallWizard({
     user: "",
     pass: "",
     from: "",
+    inboxPort: String(MAILPIT_PORT),
   })
   const [owner, setOwner] = useState<Owner>({ email: "", password: "" })
 

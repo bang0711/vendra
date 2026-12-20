@@ -2,6 +2,7 @@ import type { FormEvent } from "react"
 
 import { FieldGroup } from "@workspace/ui/components/field"
 
+import { INBOX_FROM } from "@/config/email-modes"
 import type { Smtp } from "@/lib/install-types"
 
 import { EmailModeField } from "./email-mode-field"
@@ -82,6 +83,34 @@ export function EmailStep({
             value={value.from}
             onChange={(from) => set({ from })}
           />
+        </FieldGroup>
+      )}
+
+      {value.mode === "mailpit" && (
+        <FieldGroup>
+          <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+            <TextField
+              id="inbox-port"
+              label="Inbox port"
+              inputMode="numeric"
+              pattern="[0-9]+"
+              required
+              value={value.inboxPort}
+              onChange={(inboxPort) => set({ inboxPort })}
+            />
+
+            <TextField
+              id="inbox-from"
+              label="From"
+              placeholder={INBOX_FROM}
+              value={value.from}
+              onChange={(from) => set({ from })}
+            />
+          </div>
+
+          <p className="text-sm text-muted-foreground">
+            {`Open http://localhost:${value.inboxPort || "…"} on the server to read the emails. It isn't reachable from outside: over SSH, forward the port first.`}
+          </p>
         </FieldGroup>
       )}
 

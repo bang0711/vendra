@@ -1,0 +1,22 @@
+import type { Metadata } from "next"
+import { redirect } from "next/navigation"
+
+import { AuthShell } from "@/components/auth/auth-shell"
+import { ChangePasswordPanel } from "@/components/auth/change-password-panel"
+import { getPublicSignInSettings } from "@/lib/public-sign-in-settings"
+import { getUser } from "@/lib/session"
+
+export const metadata: Metadata = { title: "Change your password" }
+
+/** Where someone the owner added lands until they replace the password they were given. */
+export default async function ChangePasswordPage() {
+  const user = await getUser()
+  if (!user) redirect("/sign-in")
+  if (!user.mustChangePassword) redirect("/")
+  const { appName } = await getPublicSignInSettings()
+  return (
+    <AuthShell appName={appName}>
+      <ChangePasswordPanel />
+    </AuthShell>
+  )
+}

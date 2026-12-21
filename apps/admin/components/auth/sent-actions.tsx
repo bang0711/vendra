@@ -8,11 +8,18 @@ import { Alert, AlertDescription } from "@workspace/ui/components/reui/alert"
 import { Spinner } from "@workspace/ui/components/spinner"
 
 import { useAuthAction } from "@/hooks/use-auth-action"
+import { useCooldown } from "@/hooks/use-cooldown"
 import { sendSignInEmail, type SentEmail } from "@/lib/sign-in-email"
 
 import { FormError } from "./form-error"
 
-/** Under a sent link or code: go back to change the email, or send it again. */
+// The backend's EMAIL_COOLDOWN_SECONDS: one sign-in email per address per minute.
+const COOLDOWN_SECONDS = 60
+
+/**
+ * Under a sent link or code: go back to change the email, or send it again once a minute has
+ * passed since the last one (counted down on the button).
+ */
 export function SentActions({
   sent,
   onBack,
@@ -24,13 +31,18 @@ export function SentActions({
 }) {
   const { pending, error, run } = useAuthAction()
   const [resent, setResent] = useState(false)
+  // The first email went out just before this mounted.
+  const cooldown = useCooldown(COOLDOWN_SECONDS)
   const what = sent.method === "code" ? "code" : "link"
 
   async function resend() {
     setResent(false)
     const ok = await run(() => sendSignInEmail(sent))
     setResent(ok)
-    if (ok) onResent()
+    if (ok) {
+      cooldown.restart()
+      onResent()
+    }
   }
 
   return (
@@ -51,10 +63,17 @@ export function SentActions({
           Use a different email
         </Button>
 
-        <Button variant="ghost" size="sm" onClick={resend} disabled={pending}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={resend}
+          disabled={pending || cooldown.left > 0}
+        >
           {pending && <Spinner aria-hidden="true" />}
 
-          {`Resend ${what}`}
+          {cooldown.left > 0
+            ? `Resend ${what} in ${cooldown.left}s`
+            : `Resend ${what}`}
         </Button>
       </div>
     </div>

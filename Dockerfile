@@ -66,8 +66,9 @@ COPY --from=caddy:2 /usr/bin/caddy /usr/local/bin/caddy
 COPY --from=docker:29-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker:29-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
 
-# Caddy's certificates and state (volumes in docker-compose.yml), writable by the bun user.
-RUN mkdir -p /data /config && chown bun:bun /data /config
+# Caddy's certificates and state, and the backend's state (volumes in docker-compose.yml),
+# writable by the bun user: a new volume takes the owner of the folder it's mounted on.
+RUN mkdir -p /data /config /state && chown bun:bun /data /config /state
 
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 \
   XDG_DATA_HOME=/data XDG_CONFIG_HOME=/config \

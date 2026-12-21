@@ -2,10 +2,18 @@ import { Logo } from "@workspace/ui/components/logo"
 
 import { InstallWizard } from "@/components/install/install-wizard"
 import { SetupNotice } from "@/components/install/setup-notice"
+import { SettingsForm } from "@/components/settings/settings-form"
+import { currentSettings } from "@/lib/current-settings"
 import { DEV, installDir, isInstalled } from "@/lib/install-dir"
 
 // Reads the install folder on every visit.
 export const dynamic = "force-dynamic"
+
+// Dev: port 8080, so the test install's Caddy doesn't need port 80.
+const DEFAULTS = {
+  adminUrl: DEV ? "http://admin.localhost:8080" : "http://admin.localhost",
+  storefrontUrl: DEV ? "http://shop.localhost:8080" : "http://shop.localhost",
+}
 
 export default async function Page() {
   const dir = installDir()
@@ -16,21 +24,13 @@ export default async function Page() {
       <Logo className="h-7" markClassName="text-brand" />
 
       {!dir ? (
-        <SetupNotice kind="no-dir" />
+        <SetupNotice />
       ) : installed ? (
-        <SetupNotice kind="installed" />
-      ) : (
-        <InstallWizard
-          defaults={{
-            // Dev: port 8080, so the test install's Caddy doesn't need port 80.
-            adminUrl: DEV
-              ? "http://admin.localhost:8080"
-              : "http://admin.localhost",
-            storefrontUrl: DEV
-              ? "http://shop.localhost:8080"
-              : "http://shop.localhost",
-          }}
+        <SettingsForm
+          current={await currentSettings(dir, DEFAULTS.storefrontUrl)}
         />
+      ) : (
+        <InstallWizard defaults={DEFAULTS} />
       )}
     </main>
   )

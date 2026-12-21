@@ -4,7 +4,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/bang0711/vendra/main/install.sh | sh
 #
 # Starts Vendra's installer in the background: a web page that asks a few questions, then sets
-# up and starts every service and stops by itself. Needs Docker. Options, as variables before `sh`:
+# up and starts every service and stops by itself. Run again on an installed server, the page
+# changes Vendra's addresses or database instead. Needs Docker. Options, as variables before `sh`:
 #
 #   VENDRA_VERSION=0.2.0   install that release instead of the latest
 #   VENDRA_PORT=20080      the installer page's port on this server
@@ -18,6 +19,7 @@ port="${VENDRA_PORT:-20080}"
 name=vendra-installer
 volume=vendra
 url="http://localhost:$port"
+installed=''
 
 # Output: the same block opens uninstall.sh. Colors only on a terminal, never with NO_COLOR
 # (https://no-color.org); 161 is the 256-color shade closest to the brand's #d61f5b.
@@ -98,10 +100,8 @@ else
   admin=$(docker run --rm --entrypoint sh -v "$volume:/install" "$image" -c \
     "grep -q '^INSTALLED_AT=' /install/.env 2>/dev/null && sed -n \"s/^ADMIN_URL='\\(.*\\)'\$/\\1/p\" /install/.env" ||
     true)
-  if [ -n "$admin" ]; then
-    printf '\n  Vendra is already installed on this server. Sign in at %s%s%s\n\n' "$bold" "$admin" "$reset"
-    exit 0
-  fi
+  # Then the installer opens on its Change settings page instead of the wizard.
+  installed=$admin
 
   step "Starting the installer…"
   # Only this server reaches the page (127.0.0.1): until the owner account exists, whoever
@@ -133,7 +133,12 @@ else
   ok "The installer is running"
 fi
 
-printf '\n  Open %s%s%s to install Vendra.\n\n' "$bold" "$url" "$reset"
+if [ -n "$installed" ]; then
+  printf '\n  Vendra is already installed here; sign in at %s%s%s.\n' "$bold" "$installed" "$reset"
+  printf '  To change its addresses or database, open %s%s%s.\n\n' "$bold" "$url" "$reset"
+else
+  printf '\n  Open %s%s%s to install Vendra.\n\n' "$bold" "$url" "$reset"
+fi
 
 # Over SSH, the page is on the server: forward its port to this computer first.
 server=$(printf '%s' "${SSH_CONNECTION:-}" | cut -d' ' -f3)
@@ -141,4 +146,4 @@ printf '  %sOn a remote server, run this on your own computer first, then open t
 printf '    ssh -L %s:localhost:%s %s@%s\n\n' "$port" "$port" "${SUDO_USER:-$(id -un)}" "${server:-<this server>}"
 
 printf '  %sIt runs in the background, so you can close this terminal. It stops by itself once\n' "$dim"
-printf '  Vendra is installed. To cancel: docker stop %s%s\n\n' "$name" "$reset"
+printf '  Vendra is installed or the changes are applied. To cancel: docker stop %s%s\n\n' "$name" "$reset"

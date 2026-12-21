@@ -14,6 +14,8 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip Next's assets and the tab icons.
-  matcher: ["/((?!_next/static|_next/image|icon.svg|apple-icon.png).*)"],
+  // Skip Next's assets, the tab icons and the public provider logos (public/brands).
+  matcher: [
+    "/((?!_next/static|_next/image|icon.svg|apple-icon.png|brands/).*)",
+  ],
 }

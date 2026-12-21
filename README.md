@@ -57,9 +57,12 @@ The wizard asks for:
 3. **Email**: your SMTP provider, a test inbox, or off.
 4. **Owner account**: the email and password you sign in with.
 
-Every answer stays editable afterwards as a setting in `.env`. See the
-[installer's README](apps/onboarding/README.md) for those settings, upgrades and the manual
-`docker run` command.
+Every answer stays editable afterwards: email in the admin (Admin > Email); the database in the
+admin too (Admin > Database copies the shop into another PostgreSQL, then switches to it and
+restarts), or with the installer; and the addresses by running the install command again, which
+opens a Change settings page. See
+the [installer's README](apps/onboarding/README.md) for the settings in `.env`, upgrades and the
+manual `docker run` command.
 
 ### Uninstall
 
@@ -93,17 +96,19 @@ migrations. Then it starts every app and opens a dashboard of their logs.
 | API        | http://localhost:3002 (API reference at `/api/v1/docs`) |
 | Installer  | http://localhost:3003                                   |
 | Dev inbox  | http://localhost:8025 (every email the API sends)       |
+| Database   | http://localhost:5555 (Prisma Studio)                   |
 
 Other scripts:
 
-| Script                                  | Does                                                     |
-| --------------------------------------- | -------------------------------------------------------- |
-| `bun run down`                          | Stops everything `bun run dev` started.                  |
-| `bun run typecheck` / `lint` / `format` | Checks and formats every package.                        |
-| `cd apps/backend && bun run db:migrate` | Creates a migration after a change to the Prisma schema. |
-| `bun run install:reset`                 | Removes the test install the dev installer made.         |
-| `bun run docker:build`                  | Builds the Docker image locally.                         |
-| `bun run docker:release -- <namespace>` | Builds and pushes the image to Docker Hub.               |
+| Script                                    | Does                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------ |
+| `bun run down`                            | Stops everything `bun run dev` started.                                  |
+| `bun run typecheck` / `lint` / `format`   | Checks and formats every package.                                        |
+| `cd apps/backend && bun run db:migrate`   | Creates a migration after a change to the Prisma schema.                 |
+| `cd apps/backend && bun run db:seed-load` | Adds 1,000,000 throwaway rows for load tests; `--remove` takes them out. |
+| `bun run install:reset`                   | Removes the test install the dev installer made.                         |
+| `bun run docker:build`                    | Builds the Docker image locally.                                         |
+| `bun run docker:release -- <namespace>`   | Builds and pushes the image to Docker Hub.                               |
 
 ## How it's built
 
@@ -124,6 +129,8 @@ install.sh      the one-command install
 In production, [Caddy](https://caddyserver.com) serves both addresses and gets their
 certificates. It sends `/api` to the backend and everything else to the admin or the
 storefront, so the browser only ever talks to one origin per site.
+
+How it all works, for contributors: [docs/](docs/README.md).
 
 ## Brand
 

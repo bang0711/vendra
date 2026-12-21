@@ -20,7 +20,9 @@ export function useAuthAction() {
     try {
       const { error } = await action()
       if (error) {
-        const fallback = error.message || "Something went wrong. Try again."
+        const fallback =
+          error.message ||
+          "The server refused this without saying why. Try again."
         setError(authErrorMessage(error.code, fallback) ?? fallback)
       }
       return !error

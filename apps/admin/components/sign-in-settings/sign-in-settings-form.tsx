@@ -30,7 +30,6 @@ import { MethodSection } from "./method-section"
 import { MethodSwitch } from "./method-switch"
 import { ProviderRow } from "./provider-row"
 import { SignInPreview } from "./sign-in-preview"
-import { SignUpModeField } from "./sign-up-mode-field"
 
 /** What the page's Save sends. Provider keys are saved on their own, from their dialog. */
 type Draft = Omit<SignInSettings, "providers"> & {
@@ -42,12 +41,11 @@ const draftOf = (s: SignInSettings): Draft => ({
   password: s.password,
   emailCode: s.emailCode,
   magicLink: s.magicLink,
-  signUpMode: s.signUpMode,
   allowlist: s.allowlist,
   enabledProviders: s.providers.filter((p) => p.enabled).map((p) => p.id),
 })
 
-/** Admin > Sign-in: name, methods, providers' keys and sign-ups, with a live preview. */
+/** Admin > Sign-in: name, methods, providers' keys and who has access, with a live preview. */
 export function SignInSettingsForm({ initial }: { initial: SignInSettings }) {
   const [providers, setProviders] = useState(initial.providers)
   const [saved, setSaved] = useState(() => draftOf(initial))
@@ -175,26 +173,19 @@ export function SignInSettingsForm({ initial }: { initial: SignInSettings }) {
 
         <Card>
           <CardHeader>
-            <CardTitle>Sign-ups</CardTitle>
+            <CardTitle>Access</CardTitle>
 
             <CardDescription>
-              Who can create an account. People who already have one can always
-              sign in.
+              Only emails and domains on the allowlist can get an account.
+              People who already have one can always sign in.
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="flex flex-col gap-6">
-            <SignUpModeField
-              value={draft.signUpMode}
-              onValueChange={(signUpMode) => update({ signUpMode })}
+          <CardContent>
+            <AllowlistEditor
+              entries={draft.allowlist}
+              onChange={(allowlist) => update({ allowlist })}
             />
-
-            {draft.signUpMode === "RESTRICTED" && (
-              <AllowlistEditor
-                entries={draft.allowlist}
-                onChange={(allowlist) => update({ allowlist })}
-              />
-            )}
           </CardContent>
         </Card>
 

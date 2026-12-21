@@ -13,6 +13,8 @@ export default async function DashboardLayout({
   // proxy.ts only checks that a cookie exists; this asks the backend whether it is valid.
   const user = await getUser()
   if (!user) redirect("/sign-in")
+  // Added by the owner with a temporary password: replace it before anything else.
+  if (user.mustChangePassword) redirect("/change-password")
   const defaultOpen = (await cookies()).get("sidebar_state")?.value !== "false"
   return (
     <AppShell

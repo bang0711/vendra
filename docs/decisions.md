@@ -1,0 +1,78 @@
+# Decisions
+
+Choices that shape the code, with their reasons. Edit an entry when the decision changes; don't
+keep the old one around.
+
+## Settings: what the admin changes, and what the installer changes
+
+Email (SMTP) is set in Admin > Email and stored in the database. Addresses are changed by
+re-running `install.sh`, which opens the installer's Change settings page. The database can be
+changed there too, or from Admin > Database (below).
+
+**Why:** changing addresses or the database means rewriting the compose file and restarting
+containers, which needs the Docker socket. Only the short-lived installer gets it; giving it to the
+long-running admin or API would hand control of the host to anyone who breaks into them.
+
+## Moving the database: copy and switch from the admin, without Docker access
+
+Admin > Database copies the shop into the new database as a background job while Vendra keeps
+running, then switches: the backend saves the new URL in its own volume and exits, and Docker's
+restart policy brings it back on the new database.
+
+**Why:** owners asked to finish a move in one place. Restarting itself needs no Docker socket, and
+the backend gets no write access to the install folder (`.env`, the compose file), which would let
+a break-in reach the host the next time the installer runs. Streaming from a snapshot into one
+transaction, checked by digests, means a copy either matches the original or leaves nothing; at
+the switch, writes are turned away while what changed since the copy is copied again, so nothing
+is lost.
+
+## Background jobs are built in
+
+Jobs run inside the backend, stored in Postgres (`lib/jobs.ts`), not in a hosted or separate job
+service.
+
+**Why:** the database copy has to hold one transaction open from start to end, which step-based
+job services can't do, and self-hosters shouldn't need another service to run. Limit: one backend
+process. With several, each runs its own queue, and a job can only be cancelled on the process
+that holds it.
+
+## A job keeps its input, sealed, until it succeeds
+
+**Why:** a rerun needs what the job was started with, and for a database copy that includes the
+database password. It's encrypted with `BETTER_AUTH_SECRET` and deleted once the job succeeds.
+A rerun doesn't ask for the owner's password again: it can only copy to a database the owner
+already chose.
+
+## Copying the database needs the owner's password
+
+**Why:** the copy holds every account's password hash. A stolen session alone mustn't be enough
+to send it somewhere.
+
+## Admin > Sign-in configures the admin's own sign-in
+
+The sign-in settings apply to the admin. Customer sign-in on the storefront isn't built yet; it
+will get its own settings.
+
+## The storefront's tab icon waits for shop settings
+
+The storefront uses Vendra's icon until there's a shop settings model to hold a shop's own logo
+and icon.
+
+## One image for every service
+
+**Why:** one thing to build, pull and version. Each service still runs in its own container from
+it, so one crashing doesn't take down the others.
+
+## The audit log: each route records its own event, a safety net catches the rest
+
+**Why:** only the route knows what an action means (which user was added, which settings
+changed); a middleware alone sees a method and a path. The safety net (`api.write`) makes sure a
+new route that forgets still leaves a trace.
+
+## The audit log keeps a year
+
+Events older than 365 days are deleted daily; nothing else deletes them.
+
+**Why:** a year covers the questions an audit log answers (who changed this, who signed in last
+spring) while keeping the table from growing without end. It's a constant, not a setting, until
+someone needs another length.

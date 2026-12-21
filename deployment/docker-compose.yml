@@ -56,6 +56,11 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      # Admin > Database saves a switch to another database here, then restarts the backend; the
+      # installer moves it into .env the next time it saves settings.
+      STATE_DIR: /state
+    volumes:
+      - backend-state:/state
     healthcheck:
       test:
         [
@@ -119,7 +124,21 @@ services:
     ports:
       - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
 
+  # Not a service: the installer runs it (`docker compose run --rm db-tools ...`) to check or copy
+  # a database when the owner switches to another one. URLs come from the docker CLI's
+  # environment, never the command line.
+  db-tools:
+    image: postgres:17
+    profiles: [tools]
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    environment:
+      SOURCE_URL: ${SOURCE_URL:-}
+      TARGET_URL: ${TARGET_URL:-}
+      PGCONNECT_TIMEOUT: "10"
+
 volumes:
+  backend-state:
   postgres-data:
   caddy-data:
   caddy-config:

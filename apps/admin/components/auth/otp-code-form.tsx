@@ -46,14 +46,19 @@ export function OtpCodeForm({ email }: { email: string }) {
           onComplete={verify}
           autoComplete="one-time-code"
           inputMode="numeric"
-          containerClassName="justify-center"
+          containerClassName="w-full gap-2"
           autoFocus
         >
-          <InputOTPGroup>
-            {Array.from({ length: LENGTH }, (_, i) => (
-              <InputOTPSlot key={i} index={i} />
-            ))}
-          </InputOTPGroup>
+          {/* One group per digit, so each is its own box; together they span the card. Square,
+              on the page's darker background, with a larger digit. */}
+          {Array.from({ length: LENGTH }, (_, i) => (
+            <InputOTPGroup key={i} className="flex-1">
+              <InputOTPSlot
+                index={i}
+                className="aspect-square h-auto flex-1 bg-background text-lg font-medium dark:bg-background"
+              />
+            </InputOTPGroup>
+          ))}
         </InputOTP>
 
         <FormError message={error} />

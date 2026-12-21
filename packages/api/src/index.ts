@@ -34,6 +34,10 @@ export function createApi(baseURL: string, headers?: HeadersGetter) {
     user: {
       /** The signed-in user; `status` 401 without a session. */
       me: () => v1.user.me.get(),
+      /** Everyone with an account; owner only. */
+      list: () => v1.user.get(),
+      /** Adds an account with a password; `status` 409 when the email has one. */
+      create: (body: Parameters<typeof v1.user.post>[0]) => v1.user.post(body),
     },
     signInSettings: {
       /** App name and the sign-in methods on offer; public, no session needed. */
@@ -53,6 +57,59 @@ export function createApi(baseURL: string, headers?: HeadersGetter) {
       removeProvider: (
         id: Parameters<(typeof v1)["sign-in-settings"]["providers"]>[0]["id"]
       ) => v1["sign-in-settings"].providers({ id }).delete(),
+    },
+    audit: {
+      /** One page of the audit log, newest first; owner only. */
+      list: (
+        query: NonNullable<Parameters<typeof v1.audit.get>[0]>["query"] = {}
+      ) => v1.audit.get({ query }),
+    },
+    database: {
+      /** The database Vendra runs on, without its password; owner only. */
+      get: () => v1.database.get(),
+      /** `status` 422 when it can't connect, or it's the database in use. */
+      check: (body: Parameters<typeof v1.database.check.post>[0]) =>
+        v1.database.check.post(body),
+      /** Starts copying the shop there in the background (`status` 202 with the job); 403
+       * for a wrong password, 409 while another copy runs. */
+      copy: (body: Parameters<typeof v1.database.copy.post>[0]) =>
+        v1.database.copy.post(body),
+      /** The copy running now, or the last one; `job` null before any. */
+      copyJob: () => v1.database.copy.get(),
+      /** Stops the running copy; `status` 409 when none runs. */
+      cancelCopy: () => v1.database.copy.cancel.post(),
+      /** Switches to the database of the last finished copy and restarts the backend (`status`
+       * 202); 403 for a wrong password, 409 when the shop changed since the copy. */
+      switch: (body: Parameters<typeof v1.database.switch.post>[0]) =>
+        v1.database.switch.post(body),
+    },
+    job: {
+      /** Jobs, newest first, a page at a time (20 by default), with the count per state; owner only. */
+      list: (
+        query: NonNullable<Parameters<typeof v1.job.get>[0]>["query"] = {}
+      ) => v1.job.get({ query }),
+      /** `status` 409 when it finished or runs in another backend process. */
+      cancel: (id: string) => v1.job({ id }).cancel.post(),
+      /** One job and the last lines of its log; `status` 404 when there's none. */
+      get: (id: string) => v1.job({ id }).get(),
+      /** Runs a failed or cancelled job again; `status` 409 when it can't. */
+      retry: (id: string) => v1.job({ id }).retry.post(),
+      /** Runs every failed job again; says how many went back in the queue. */
+      retryFailed: () => v1.job["retry-failed"].post(),
+    },
+    emailSettings: {
+      /** The SMTP server sign-in emails go through, and where it was set; owner only. */
+      get: () => v1["email-settings"].get(),
+      /** `status` 422 with the server's answer when the login doesn't work. */
+      update: (body: Parameters<(typeof v1)["email-settings"]["put"]>[0]) =>
+        v1["email-settings"].put(body),
+      /** Forgets what admin saved; the installer's settings apply again. */
+      reset: () => v1["email-settings"].delete(),
+      /** Emails the signed-in owner through these settings, unsaved; `status` 502 when the
+       * server refuses. */
+      test: (
+        body: Parameters<(typeof v1)["email-settings"]["test"]["post"]>[0]
+      ) => v1["email-settings"].test.post(body),
     },
     shop: {
       /** Shops the signed-in user owns, oldest first. */

@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "job" ADD COLUMN "attempts" INTEGER NOT NULL DEFAULT 1,
+ADD COLUMN "input" TEXT;

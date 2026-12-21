@@ -1,13 +1,18 @@
 import {
+  Database,
   FileText,
   House,
   KeyRound,
+  ListChecks,
+  Mail,
   Package,
   Palette,
   PanelsTopLeft,
   ReceiptText,
+  ScrollText,
   Settings,
   SunMoon,
+  UserCog,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -41,7 +46,12 @@ export const NAV_GROUPS: NavGroup[] = [
     // This admin app itself, not the shop.
     label: "Admin",
     items: [
+      { title: "Users", href: "/admin/users", icon: UserCog },
       { title: "Sign-in", href: "/admin/sign-in", icon: KeyRound },
+      { title: "Email", href: "/admin/email", icon: Mail },
+      { title: "Database", href: "/admin/database", icon: Database },
+      { title: "Jobs", href: "/admin/jobs", icon: ListChecks },
+      { title: "Audit log", href: "/admin/audit-log", icon: ScrollText },
       { title: "Appearance", href: "/admin/appearance", icon: SunMoon },
     ],
   },

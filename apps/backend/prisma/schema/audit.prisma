@@ -1,0 +1,22 @@
+// Who did what in the admin, for Admin > Audit log: sign-ins, and every change to users, settings,
+// the database and jobs. Written by src/lib/audit.ts; never edited or deleted by the app. Never
+// holds a secret.
+model AuditEvent {
+  id         String   @id @default(uuid())
+  at         DateTime @default(now())
+  // Who did it. No foreign key: the event outlives the account. Null when nobody was signed in,
+  // e.g. a failed sign-in; then the email they tried is in `actorEmail`.
+  actorId    String?
+  actorEmail String?
+  // What happened, e.g. "auth.sign-in" (admin's config/audit-actions.ts names each one).
+  action     String
+  // What it happened to, for people, e.g. an email or "db.example.com / vendra".
+  target     String?
+  // Small facts about it, in the action's own shape, e.g. { method: "password" }.
+  details    Json?
+  ip         String?
+
+  @@index([at])
+  @@index([action, at])
+  @@map("audit_event")
+}

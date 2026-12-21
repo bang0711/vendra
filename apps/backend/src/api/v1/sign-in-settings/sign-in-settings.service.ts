@@ -10,7 +10,6 @@ type Update = {
   password: boolean
   emailCode: boolean
   magicLink: boolean
-  signUpMode: SignInSettings["signUpMode"]
   allowlist: string[]
   enabledProviders: SocialProviderId[]
 }
@@ -47,7 +46,6 @@ export const SignInSettingsService = {
       password: s.password,
       emailCode: s.emailCode,
       magicLink: s.magicLink,
-      signUpMode: s.signUpMode,
       allowlist: s.allowlist,
       providers,
     }
@@ -109,14 +107,10 @@ export const SignInSettingsService = {
     return this.get()
   },
 
-  /** Whether `email` may get a new account: anyone until the owner exists, then per the mode. */
+  /** Whether `email` may get a new account: the owner on a fresh install, then the allowlist. */
   async canSignUp(email: string) {
     const s = await load()
-    return (
-      s.ownerId === null ||
-      s.signUpMode === "PUBLIC" ||
-      onAllowlist(s.allowlist, email)
-    )
+    return s.ownerId === null || onAllowlist(s.allowlist, email)
   },
 
   /** Whether `email` may sign in: an existing account, or one it may create. */

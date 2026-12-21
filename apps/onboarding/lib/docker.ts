@@ -4,7 +4,8 @@ import { spawn } from "node:child_process"
 
 /**
  * Runs `docker <args>` in `cwd`, optionally writing `stdin` and adding `env` to the docker
- * CLI's environment. Resolves with the exit code and the combined output; never rejects.
+ * CLI's environment. Resolves with the exit code, the combined output, and stdout alone; never
+ * rejects.
  */
 export function docker(
   args: string[],
@@ -19,7 +20,7 @@ export function docker(
     env?: Record<string, string>
     timeoutMs: number
   }
-): Promise<{ code: number; output: string }> {
+): Promise<{ code: number; output: string; stdout: string }> {
   return new Promise((resolve) => {
     const child = spawn("docker", args, {
       cwd,
@@ -27,10 +28,16 @@ export function docker(
       timeout: timeoutMs,
     })
     let output = ""
-    child.stdout.on("data", (chunk) => (output += chunk))
+    let stdout = ""
+    child.stdout.on("data", (chunk) => {
+      output += chunk
+      stdout += chunk
+    })
     child.stderr.on("data", (chunk) => (output += chunk))
-    child.on("error", (error) => resolve({ code: 1, output: error.message }))
-    child.on("close", (code) => resolve({ code: code ?? 1, output }))
+    child.on("error", (error) =>
+      resolve({ code: 1, output: error.message, stdout })
+    )
+    child.on("close", (code) => resolve({ code: code ?? 1, output, stdout }))
     child.stdin.end(stdin)
   })
 }

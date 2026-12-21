@@ -176,14 +176,13 @@ export function ProviderCredentialsDialog({
                 name="clientSecret"
                 type="password"
                 autoComplete="new-password"
-                placeholder={
-                  savedInAdmin ? "Saved. Leave empty to keep it." : ""
-                }
                 required={!savedInAdmin}
               />
 
               <FieldDescription>
-                Stored encrypted. It&apos;s never shown again.
+                {savedInAdmin
+                  ? "Saved. Leave it empty to keep it."
+                  : "Stored encrypted. It's never shown again."}
               </FieldDescription>
             </Field>
 

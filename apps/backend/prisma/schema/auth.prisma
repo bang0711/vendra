@@ -2,18 +2,21 @@
 // fields: add them here, then `bun run db:migrate`.
 
 model User {
-  id            String          @id
-  name          String
-  email         String
-  emailVerified Boolean         @default(false)
-  image         String?
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  shops         Shop[]
+  id                 String          @id
+  name               String
+  email              String
+  emailVerified      Boolean         @default(false)
+  image              String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  sessions           Session[]
+  accounts           Account[]
+  shops              Shop[]
   // Set on the admin's owner only.
-  ownsAdmin     SignInSettings?
+  ownsAdmin          SignInSettings?
+  // Set when the owner adds the account with a password for it (Admin > Users); cleared once
+  // the person changes it. Until then the API refuses them everything else.
+  mustChangePassword Boolean         @default(false)
 
   @@unique([email])
   @@map("user")

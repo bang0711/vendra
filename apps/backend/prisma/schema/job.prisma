@@ -1,0 +1,55 @@
+// Background work, e.g. copying the shop to another database, as Admin > Jobs lists it. Jobs of a
+// kind run one at a time, the others wait queued; the job monitor (src/lib/jobs.ts) fails one
+// that stops reporting, e.g. after a restart.
+model Job {
+  id          String    @id @default(uuid())
+  // What it does: "database-copy".
+  kind        String
+  state       JobState  @default(queued)
+  // What it works on, for people, e.g. "db.example.com / vendra". Never a secret.
+  target      String
+  // How far it got, in the kind's own shape.
+  progress    Json      @default("{}")
+  error       String?
+  // What it was started with, sealed (lib/secret-box.ts): it can hold secrets, e.g. a database
+  // URL. Kept so a failed or cancelled job can run again; cleared once it succeeds.
+  input       String?
+  // Runs so far, counting reruns.
+  attempts    Int       @default(1)
+  // The backend process running it; another process's job that stops reporting is dead.
+  runner      String
+  createdAt   DateTime  @default(now())
+  // Null while queued.
+  startedAt   DateTime?
+  heartbeatAt DateTime  @default(now())
+  finishedAt  DateTime?
+  logs        JobLog[]
+
+  @@index([kind, createdAt])
+  @@index([state, createdAt])
+  @@map("job")
+}
+
+enum JobState {
+  queued
+  running
+  done
+  failed
+  cancelled
+}
+
+// One line a job wrote as it ran, for Admin > Jobs. Never holds a secret.
+model JobLog {
+  id      Int      @id @default(autoincrement())
+  jobId   String
+  job     Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  // Which run of the job wrote it: reruns keep the earlier runs' lines.
+  attempt Int
+  at      DateTime @default(now())
+  // info, warn or error.
+  level   String   @default("info")
+  message String
+
+  @@index([jobId, id])
+  @@map("job_log")
+}

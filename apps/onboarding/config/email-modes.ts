@@ -27,6 +27,6 @@ export const EMAIL_MODES: {
     value: "off",
     title: "Off",
     description:
-      "Password sign-in still works; emails go to the backend log. You can add email later in .env.",
+      "Password sign-in still works; emails go to the backend log. You can set up email later on Admin > Email.",
   },
 ]

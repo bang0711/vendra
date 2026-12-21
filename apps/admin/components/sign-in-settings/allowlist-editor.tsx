@@ -1,22 +1,28 @@
 "use client"
 
-import { Plus, X } from "lucide-react"
-import { useState, type KeyboardEvent } from "react"
+import { AtSign, Plus } from "lucide-react"
+import { useRef, useState, type KeyboardEvent } from "react"
 
-import { Button } from "@workspace/ui/components/button"
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
 } from "@workspace/ui/components/field"
-import { Input } from "@workspace/ui/components/input"
-import { Badge } from "@workspace/ui/components/reui/badge"
-import { TooltipAction } from "@workspace/ui/components/tooltip-action"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@workspace/ui/components/input-group"
+import { ItemGroup } from "@workspace/ui/components/item"
 
 import { ALLOWLIST_ENTRY } from "@/lib/sign-in-settings"
 
-/** Emails and @domains that may create an account while sign-ups are restricted. */
+import { AllowlistEmpty } from "./allowlist-empty"
+import { AllowlistEntry } from "./allowlist-entry"
+
+/** Emails and @domains that get an account the first time they sign in. */
 export function AllowlistEditor({
   entries,
   onChange,
@@ -26,6 +32,7 @@ export function AllowlistEditor({
 }) {
   const [draft, setDraft] = useState("")
   const [error, setError] = useState<string | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   function add() {
     const entry = draft.trim().toLowerCase()
@@ -33,7 +40,8 @@ export function AllowlistEditor({
       setError("Enter an email (ann@acme.com) or a domain (@acme.com).")
       return
     }
-    if (!entries.includes(entry)) onChange([...entries, entry])
+    // Newest first, so the entry just added shows right under the field.
+    if (!entries.includes(entry)) onChange([entry, ...entries])
     setDraft("")
     setError(null)
   }
@@ -47,10 +55,11 @@ export function AllowlistEditor({
   return (
     <div className="flex flex-col gap-4">
       <Field data-invalid={error ? true : undefined}>
-        <FieldLabel htmlFor="allowlist-entry">Allowlist</FieldLabel>
+        <FieldLabel htmlFor="allowlist-entry">Add to the allowlist</FieldLabel>
 
-        <div className="flex gap-2">
-          <Input
+        <InputGroup>
+          <InputGroupInput
+            ref={inputRef}
             id="allowlist-entry"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -59,49 +68,40 @@ export function AllowlistEditor({
             aria-invalid={error ? true : undefined}
           />
 
-          <Button type="button" variant="outline" onClick={add}>
-            <Plus aria-hidden="true" />
-            Add
-          </Button>
-        </div>
+          <InputGroupAddon>
+            <AtSign aria-hidden="true" />
+          </InputGroupAddon>
+
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton variant="secondary" onClick={add}>
+              <Plus aria-hidden="true" />
+              Add
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
 
         {error ? (
           <FieldError>{error}</FieldError>
         ) : (
           <FieldDescription>
-            A domain allows every address that ends with it.
+            Press Enter to add. A domain lets in every address that ends with
+            it.
           </FieldDescription>
         )}
       </Field>
 
       {entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          The allowlist is empty, so no one new can create an account.
-        </p>
+        <AllowlistEmpty onAdd={() => inputRef.current?.focus()} />
       ) : (
-        <ul className="flex flex-col gap-1" aria-label="Allowlist">
+        <ItemGroup aria-label="Allowlist">
           {entries.map((entry) => (
-            <li key={entry} className="flex items-center gap-2 text-sm">
-              <span className="min-w-0 flex-1 truncate">{entry}</span>
-
-              <Badge variant="outline">
-                {entry.startsWith("@") ? "Domain" : "Email"}
-              </Badge>
-
-              <TooltipAction label="Remove">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Remove ${entry}`}
-                  onClick={() => onChange(entries.filter((e) => e !== entry))}
-                >
-                  <X aria-hidden="true" />
-                </Button>
-              </TooltipAction>
-            </li>
+            <AllowlistEntry
+              key={entry}
+              entry={entry}
+              onRemove={() => onChange(entries.filter((e) => e !== entry))}
+            />
           ))}
-        </ul>
+        </ItemGroup>
       )}
     </div>
   )

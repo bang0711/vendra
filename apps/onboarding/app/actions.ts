@@ -1,20 +1,13 @@
 "use server"
 
 import { randomBytes } from "node:crypto"
-import { chown, copyFile, mkdir, stat, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 import { MAILPIT_PORT } from "@/config/email-modes"
 import { docker, tail } from "@/lib/docker"
-import { formatEnv, readEnv } from "@/lib/env-file"
-import {
-  DEV,
-  installDir,
-  INSTALLED_KEY,
-  isInstalled,
-  repoRoot,
-  templatesDir,
-} from "@/lib/install-dir"
+import { readEnv } from "@/lib/env-file"
+import { DEV, installDir, INSTALLED_KEY, isInstalled } from "@/lib/install-dir"
+import { writeCompose, writeEnvFile } from "@/lib/install-files"
 import type {
   ActionResult,
   Addresses,
@@ -25,27 +18,10 @@ import type {
 } from "@/lib/install-types"
 import { addressesEnv, checkOwner, databaseEnv, smtpEnv } from "@/lib/validate"
 
-const ENV_HEADER = `# Vendra, written by the installer. Edit, then run \`docker compose up -d\` here to apply.
-# Keep POSTGRES_PASSWORD and BETTER_AUTH_SECRET: changing them locks you out of the database
-# and the saved sign-in keys.`
-
 const NO_DIR: ActionResult = {
   ok: false,
   error: "VENDRA_DIR isn't set to an absolute path.",
 }
-
-// Dev only: Compose loads this file by itself and builds the vendra image from the repo, so
-// testing the install needs no `bun run docker:build` first, and always runs the current code.
-const devOverride =
-  () => `# Dev only (written by the installer under next dev): build the image from the repo.
-x-build: &build
-  build: ${repoRoot()}
-services:
-  backend: *build
-  admin: *build
-  storefront: *build
-  caddy: *build
-`
 
 // The installer's own image (set in the Dockerfile), so it installs its own release.
 const IMAGE = process.env.VENDRA_IMAGE ?? "vendra/vendra:latest"
@@ -76,13 +52,6 @@ try {
 }`
 
 const secret = (bytes: number) => randomBytes(bytes).toString("hex")
-
-/** Hands a written file to whoever owns the install folder (the installer runs as root). */
-async function giveToDirOwner(dir: string, file: string) {
-  if (process.getuid?.() !== 0) return
-  const { uid, gid } = await stat(dir)
-  await chown(file, uid, gid)
-}
 
 /** Step 1: docker-compose.yml and .env into VENDRA_DIR. Safe to run again with new answers. */
 export async function writeConfig(input: {
@@ -126,14 +95,8 @@ export async function writeConfig(input: {
   }
 
   try {
-    await mkdir(dir, { recursive: true })
-    if (DEV)
-      await writeFile(join(dir, "docker-compose.override.yml"), devOverride())
-    const composePath = join(dir, "docker-compose.yml")
-    await copyFile(join(templatesDir(), "docker-compose.yml"), composePath)
-    await giveToDirOwner(dir, composePath)
-    await writeFile(envPath, formatEnv(ENV_HEADER, env), { mode: 0o600 })
-    await giveToDirOwner(dir, envPath)
+    await writeCompose(dir)
+    await writeEnvFile(dir, env)
   } catch (error) {
     return {
       ok: false,
@@ -244,16 +207,8 @@ export async function createOwner(input: Owner): Promise<ActionResult> {
   )
   if (code !== 0) return { ok: false, error: tail(output) }
 
-  const envPath = join(dir, ".env")
-  const env = await readEnv(envPath)
-  await writeFile(
-    envPath,
-    formatEnv(ENV_HEADER, {
-      ...env,
-      [INSTALLED_KEY]: new Date().toISOString(),
-    }),
-    { mode: 0o600 }
-  )
+  const env = await readEnv(join(dir, ".env"))
+  await writeEnvFile(dir, { ...env, [INSTALLED_KEY]: new Date().toISOString() })
 
   // In the Docker image the installer's job is over: stop, so its port and the Docker
   // socket it holds don't stay open.

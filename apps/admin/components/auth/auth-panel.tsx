@@ -1,24 +1,43 @@
 import type { ReactNode } from "react"
 
-/** The content column of every auth page: a heading, a short description, then the body. */
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@workspace/ui/components/card"
+
+/** The card of every auth page: a heading, a short description, the body, an optional footer. */
 export function AuthPanel({
   title,
   description,
+  footer,
   children,
 }: {
   title: string
   description: ReactNode
+  footer?: ReactNode
   children: ReactNode
 }) {
   return (
-    <div className="flex w-full max-w-sm flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+    <Card>
+      <CardHeader>
+        <CardTitle role="heading" aria-level={1}>
+          {title}
+        </CardTitle>
 
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </header>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
 
-      {children}
-    </div>
+      <CardContent className="flex flex-col gap-6">{children}</CardContent>
+
+      {footer && (
+        <CardFooter className="justify-center text-center text-xs text-muted-foreground">
+          {footer}
+        </CardFooter>
+      )}
+    </Card>
   )
 }

@@ -11,10 +11,12 @@ import {
 /** A failed install task: what went wrong (the command's last lines), Back to fix an answer,
  * and Retry. */
 export function InstallError({
+  title = "The install stopped",
   message,
   onRetry,
   onBack,
 }: {
+  title?: string
   message: string
   onRetry: () => void
   onBack: () => void
@@ -23,7 +25,7 @@ export function InstallError({
     <Alert variant="destructive" role="alert">
       <CircleAlert aria-hidden="true" />
 
-      <AlertTitle>The install stopped</AlertTitle>
+      <AlertTitle>{title}</AlertTitle>
 
       <AlertDescription>
         <pre className="font-mono text-xs whitespace-pre-wrap">{message}</pre>

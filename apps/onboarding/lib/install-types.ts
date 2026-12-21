@@ -31,3 +31,7 @@ export type ActionResult = { ok: true } | { ok: false; error: string }
 /** A database connection test: what was found there, or why it failed. */
 export type TestResult =
   { ok: true; detail: string } | { ok: false; error: string }
+
+/** What happens to the shop's data when the database changes. copy: into the new one; empty:
+ * a fresh shop with a new owner; keep: use the Vendra data the new one already holds. */
+export type DataMode = "copy" | "empty" | "keep"

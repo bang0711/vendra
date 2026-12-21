@@ -25,15 +25,9 @@ import {
 } from "@workspace/ui/components/sidebar"
 
 import { authClient } from "@/lib/auth-client"
+import { initials } from "@/lib/initials"
 
 export type SessionUser = { name: string; email: string; image?: string | null }
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("")
 
 /** Footer account row: who is signed in, and sign out. */
 export function NavUser({ user }: { user: SessionUser }) {

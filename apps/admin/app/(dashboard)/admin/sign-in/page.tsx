@@ -14,7 +14,7 @@ export default async function Page() {
     <>
       <PageHeader
         title="Sign-in"
-        description="Choose how people sign in to this admin and who can create an account."
+        description="Choose how people sign in to this admin and who has access."
       />
 
       {data ? (

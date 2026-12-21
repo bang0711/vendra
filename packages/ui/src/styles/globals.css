@@ -159,4 +159,32 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Switches show they can be clicked; a disabled one keeps its not-allowed cursor. */
+  [role="switch"]:not([data-disabled]) {
+    cursor: pointer;
+  }
+  /* Autofill tints the input itself, which in an input group is only part of the field (not its
+     icons). The tint can't be switched off, so an inset shadow paints the field's own colour over
+     it: the card, plus the group's input tint in dark mode. !important: the input's own
+     shadow-none and ring-0 utilities come later and would switch it off.
+     shortcut: assumes the group sits on a card; on the page background it shows a shade lighter. */
+  [data-slot="input-group"] input:-webkit-autofill,
+  [data-slot="input-group"] input:-webkit-autofill:hover,
+  [data-slot="input-group"] input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--foreground) !important;
+    caret-color: var(--foreground);
+    -webkit-box-shadow: inset 0 0 0 1000px var(--card) !important;
+    transition: background-color 600000s 0s;
+  }
+  /* The input is a little taller than the group's inside; painted, it would cover the border. */
+  [data-slot="input-group"]:has(input:-webkit-autofill) {
+    overflow: hidden;
+  }
+  .dark [data-slot="input-group"] input:-webkit-autofill,
+  .dark [data-slot="input-group"] input:-webkit-autofill:hover,
+  .dark [data-slot="input-group"] input:-webkit-autofill:focus {
+    -webkit-box-shadow:
+      inset 0 0 0 1000px color-mix(in oklab, var(--input) 30%, transparent),
+      inset 0 0 0 1000px var(--card) !important;
+  }
 }

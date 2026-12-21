@@ -27,8 +27,6 @@ void sameIds
 
 const appName = t.String({ minLength: 1, maxLength: 60, pattern: "\\S" })
 
-const signUpMode = t.Union([t.Literal("PUBLIC"), t.Literal("RESTRICTED")])
-
 const allowlist = t.Array(
   t.String({ pattern: ALLOWLIST_ENTRY_PATTERN, maxLength: 254 }),
   { maxItems: MAX_ALLOWLIST_ENTRIES }
@@ -61,7 +59,6 @@ export const SignInSettingsModel = {
     password: t.Boolean(),
     emailCode: t.Boolean(),
     magicLink: t.Boolean(),
-    signUpMode,
     allowlist,
     providers: t.Array(provider),
   }),
@@ -70,7 +67,6 @@ export const SignInSettingsModel = {
     password: t.Boolean(),
     emailCode: t.Boolean(),
     magicLink: t.Boolean(),
-    signUpMode,
     allowlist,
     enabledProviders: t.Array(providerId, { uniqueItems: true }),
   }),

@@ -1,5 +1,6 @@
 import { Elysia } from "elysia"
 
+import { auditPlugin, changedFields } from "../../../lib/audit"
 import { authPlugin, reloadAuth } from "../../../lib/auth"
 import { SignInSettingsModel } from "./sign-in-settings.model"
 import { SignInSettingsService } from "./sign-in-settings.service"
@@ -10,6 +11,7 @@ export const signInSettingsController = new Elysia({
   tags: ["Sign-in settings"],
 })
   .use(authPlugin)
+  .use(auditPlugin)
   .get("/public", () => SignInSettingsService.public(), {
     response: SignInSettingsModel.public,
     detail: {
@@ -23,9 +25,16 @@ export const signInSettingsController = new Elysia({
   })
   .put(
     "",
-    async ({ body, status }) =>
-      (await SignInSettingsService.update(body)) ??
-      status(422, { message: "Keep at least one sign-in method on." }),
+    async ({ body, user, audit, status }) => {
+      const before = await SignInSettingsService.get()
+      const after = await SignInSettingsService.update(body)
+      if (!after)
+        return status(422, { message: "Keep at least one sign-in method on." })
+      await audit(user, "settings.sign-in-updated", null, {
+        changed: changedFields(before, after),
+      })
+      return after
+    },
     {
       owner: true,
       body: SignInSettingsModel.update,
@@ -38,13 +47,14 @@ export const signInSettingsController = new Elysia({
   )
   .put(
     "/providers/:id",
-    async ({ params, body, status }) => {
+    async ({ params, body, user, audit, status }) => {
       const provider = await SocialProviderService.saveCredentials(
         params.id,
         body
       )
       if (!provider) return status(422, { message: "Enter the client secret." })
       await reloadAuth() // new keys take effect without a restart
+      await audit(user, "settings.provider-keys-saved", params.id)
       return provider
     },
     {
@@ -60,9 +70,10 @@ export const signInSettingsController = new Elysia({
   )
   .delete(
     "/providers/:id",
-    async ({ params }) => {
+    async ({ params, user, audit }) => {
       const provider = await SocialProviderService.clearCredentials(params.id)
       await reloadAuth()
+      await audit(user, "settings.provider-keys-removed", params.id)
       return provider
     },
     {

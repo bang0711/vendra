@@ -18,6 +18,12 @@ tasks:
     cwd: apps/backend
     deps: [db, mail]
     ready: { tcp: 3002 }
+  # Prisma Studio: browse the database at http://localhost:5555 (after backend has migrated it)
+  studio:
+    cmd: bun run db:studio --port 5555 --browser none
+    cwd: apps/backend
+    deps: [backend]
+    ready: { tcp: 5555 }
   admin:
     cmd: bun run dev
     cwd: apps/admin

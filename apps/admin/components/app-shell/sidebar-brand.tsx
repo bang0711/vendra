@@ -8,7 +8,8 @@ import {
 } from "@workspace/ui/components/sidebar"
 
 // `size="lg"` keeps the 32px tile intact on the collapsed rail; `sr-only` drops the
-// text from the row there but keeps it as the button's accessible name.
+// text from the row there but keeps it as the button's accessible name. The `!` sizes beat the
+// button's own `[&_svg]:size-4`: 28px expanded, 20px on the rail.
 export function SidebarBrand() {
   return (
     <SidebarMenu>
@@ -22,7 +23,7 @@ export function SidebarBrand() {
             <Logo
               variant="symbol"
               aria-hidden="true"
-              className="h-6 text-brand"
+              className="size-7! text-brand group-data-[collapsible=icon]:size-5!"
             />
           </span>
 

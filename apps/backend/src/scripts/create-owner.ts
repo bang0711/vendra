@@ -1,6 +1,9 @@
 // Creates the admin's owner account on a fresh install; the installer runs it inside the
 // backend container: `docker compose exec -T backend vendra create-owner`.
 // Reads {"email","password"} as JSON on stdin, so the password never shows in a process list.
+// First: a database switched to in Admin > Database replaces DATABASE_URL before anything connects.
+import "../lib/database-url"
+
 import { SignInSettingsService } from "../api/v1/sign-in-settings/sign-in-settings.service"
 import { auth } from "../lib/auth"
 

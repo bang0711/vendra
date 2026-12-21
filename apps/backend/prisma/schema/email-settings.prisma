@@ -1,0 +1,15 @@
+// The SMTP server sign-in emails go through, set on Admin > Email. Always a single row (id 1);
+// without it, the SMTP_* values the installer wrote to .env apply.
+model EmailSettings {
+  id        Int      @id @default(1)
+  host      String
+  port      Int
+  user      String   @default("")
+  // Encrypted with BETTER_AUTH_SECRET; never sent to the browser.
+  pass      String   @default("")
+  // e.g. "Vendra" <hello@acme.com>; empty: the user name, when it's an email address.
+  from      String   @default("")
+  updatedAt DateTime @updatedAt
+
+  @@map("email_settings")
+}

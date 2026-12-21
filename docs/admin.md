@@ -1,0 +1,67 @@
+# Admin (`apps/admin`)
+
+The owner's admin, Next.js 16 (App Router). Next 16 differs from older versions: read the guides
+in `node_modules/next/dist/docs/` before using an API you aren't sure of.
+
+Sign-in is checked twice: `proxy.ts` (Next 16's name for middleware) only looks for a session
+cookie and sends visitors without one to `/sign-in`; the dashboard layout then asks the API
+(`getUser()`) for the real session.
+
+## Pages
+
+| Route                                                              | What                                                                                 |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `/sign-in`                                                         | Sign-in with the methods Admin > Sign-in turned on; owner sign-up on a fresh install |
+| `/change-password`                                                 | Forced after the owner added the account with a password                             |
+| `/`                                                                | Home (placeholder)                                                                   |
+| `/orders`, `/products`, `/customers`, `/storefront/*`, `/settings` | Placeholders                                                                         |
+| `/admin/users`                                                     | Accounts; the owner adds people with a password                                      |
+| `/admin/sign-in`                                                   | Sign-in methods, provider keys, app name, allowlist, live preview                    |
+| `/admin/email`                                                     | SMTP server with provider presets, test email, reset to installer's                  |
+| `/admin/database`                                                  | The database in use; copy the shop to another one, then switch and restart (3 steps) |
+| `/admin/jobs`                                                      | Background jobs: counts per state, list, rerun all failed                            |
+| `/admin/jobs/[id]`                                                 | One job: progress (per table for a copy), details, live log, cancel or rerun         |
+| `/admin/audit-log`                                                 | Who signed in and who changed what: by area, paged                                   |
+| `/admin/appearance`                                                | Placeholder                                                                          |
+
+The sidebar comes from `config/navigation.ts`. Settings pages answer non-owners with
+`OwnerOnlyNotice` (the API returns 403).
+
+## Folders
+
+```
+app/            routes; page.tsx and layout.tsx only compose components
+components/     one folder per feature (database/, jobs/, email-settings/, ...); shared bits at the top
+config/         data the UI shows: nav items, presets, labels, state styles
+lib/            the API client, types read off it, formatters
+hooks/          client hooks (useAuthAction, useJobAction, ...)
+public/brands/  provider logos for the email presets
+```
+
+- One component per file, named after it in kebab-case. Keep `"use client"` components small.
+- Types of API data come from the client, not hand-written: e.g. `lib/jobs.ts` reads
+  `JobList` off `Api["job"]["list"]`.
+
+## Data and states
+
+- Pages are server components that fetch through `api` (it forwards the session cookie), then
+  render one of: the data, `OwnerOnlyNotice` on 403, or `LoadError` (with Retry) otherwise.
+- Every route with data has a `loading.tsx` skeleton that mirrors the page; every list has an
+  empty state with an action.
+- Live data: `AutoRefresh` re-runs the page's fetch every 2 s while something runs (Admin > Jobs);
+  the database copy polls its job every second; after a switch, `useSwitchDatabase` polls until
+  the backend answers from the new database (2 minutes at most).
+- Times show in the viewer's time zone through `LocalTime` (the server renders UTC first).
+
+## UI conventions
+
+The UI kit is shadcn/ui (Base UI) plus ReUI, installed once in `packages/ui` and shared by every
+app: `cd packages/ui && bunx shadcn@latest add <name>` (ReUI items as `@reui/<name>`). Import from
+`@workspace/ui/components/...`.
+
+- Use installed components before writing new ones; never restyle them (use `variant` and
+  `size`).
+- Semantic color tokens; states as `Badge` `-light` variants; spacing with `gap-*`; no text
+  smaller than `text-xs`.
+- Tooltips through `TooltipAction`, never the `title` attribute.
+- Tables use the ReUI data grid (`@tanstack/react-table` v9).

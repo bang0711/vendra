@@ -1,8 +1,12 @@
 import { Elysia } from "elysia"
 
 import { API_V1 } from "../prefix"
+import { auditController } from "./audit/audit.controller"
 import { authController } from "./auth/auth.controller"
+import { databaseController } from "./database/database.controller"
+import { emailSettingsController } from "./email-settings/email-settings.controller"
 import { healthController } from "./health/health.controller"
+import { jobController } from "./job/job.controller"
 import { shopController } from "./shop/shop.controller"
 import { signInSettingsController } from "./sign-in-settings/sign-in-settings.controller"
 import { userController } from "./user/user.controller"
@@ -16,8 +20,12 @@ import { userController } from "./user/user.controller"
  * Add only the files a service needs; the controller is always there.
  */
 export const v1 = new Elysia({ prefix: API_V1 })
+  .use(auditController)
   .use(authController)
+  .use(databaseController)
+  .use(emailSettingsController)
   .use(healthController)
+  .use(jobController)
   .use(shopController)
   .use(signInSettingsController)
   .use(userController)

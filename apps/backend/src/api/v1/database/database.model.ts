@@ -38,11 +38,18 @@ export const DatabaseModel = {
     startedAt: t.Nullable(t.String()),
     finishedAt: t.Nullable(t.String()),
     error: t.Nullable(t.String()),
+    /** Finished and kept its URL: the switch needn't ask for it. */
+    addressSaved: t.Boolean(),
     table: t.Nullable(t.String()),
     tablesDone: t.Integer(),
     tablesTotal: t.Integer(),
     rowsDone: t.Number(),
     rowsTotal: t.Number(),
+  }),
+  /** `url` only for a copy that didn't keep it (`addressSaved` false). */
+  switch: t.Object({
+    url: t.Optional(url),
+    password: t.String({ minLength: 1, maxLength: 128 }),
   }),
   failed: t.Object({ message: t.String() }),
 }

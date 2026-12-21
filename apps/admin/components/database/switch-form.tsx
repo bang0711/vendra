@@ -16,34 +16,35 @@ import { FormError } from "@/components/auth/form-error"
 import { PasswordField } from "@/components/auth/password-field"
 
 /**
- * The owner's password, and the new database's URL when this page no longer has it (it was
- * reloaded since the copy); then Switch and restart.
+ * The owner's password, then Switch and restart. The server knows the new database from the copy;
+ * `askUrl` only for a copy that didn't keep its URL, when this page doesn't have it either.
  */
 export function SwitchForm({
   target,
-  knownUrl,
+  askUrl,
   pending,
   error,
   onSwitch,
 }: {
   target: string
-  knownUrl: string
+  askUrl: boolean
   pending: boolean
   error: string | null
-  onSwitch: (url: string, password: string) => void
+  /** `url`: the one entered, when asked. */
+  onSwitch: (password: string, url?: string) => void
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     onSwitch(
-      knownUrl || String(form.get("url")).trim(),
-      String(form.get("password"))
+      String(form.get("password")),
+      askUrl ? String(form.get("url")).trim() : undefined
     )
   }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      {!knownUrl && (
+      {askUrl && (
         <Field>
           <FieldLabel htmlFor="switch-url">New database URL</FieldLabel>
 

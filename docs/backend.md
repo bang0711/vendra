@@ -99,7 +99,8 @@ Built into the backend, stored in the `job` and `job_log` tables, shown in Admin
 - States: `queued`, `running`, `done`, `failed`, `cancelled`. Each kind runs one job at a time per
   backend process; the rest wait in an in-memory queue.
 - The input is saved sealed, so a failed or cancelled job can run again (`retryJob`,
-  `retryFailed`): same row, `attempts` + 1, back to `queued`. A succeeded job's input is deleted.
+  `retryFailed`): same row, `attempts` + 1, back to `queued`. A succeeded job's input is deleted, unless its kind is
+  defined with `keepInput` for a step after it (the database copy keeps its URL for the switch).
 - A running job writes a heartbeat every 5 s. The monitor (at start, then every 30 s) fails
   queued or running jobs of a backend that stopped (quiet for over 60 s), and stops a job of this
   process that has reported and logged nothing for 10 minutes.
@@ -129,7 +130,9 @@ Postgres, which Vendra can then switch to.
 ## Switching to the copy
 
 `POST /database/switch` (owner, needs the password again) moves Vendra onto the database holding
-the last finished copy, without the Docker socket:
+the last finished copy, without the Docker socket. The URL comes from the copy's saved input
+(`addressSaved`); only a copy that didn't keep it asks for it, and it must name the same database.
+After the switch, and when a new copy starts, the saved URLs are deleted.
 
 1. Writes are turned away with 503 (`lib/maintenance.ts`) so nothing changes behind the switch.
 2. `catchUpCopy()` migrates the copy, compares every table with the original by digest, and copies

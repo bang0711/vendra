@@ -55,7 +55,7 @@ export function useSwitchDatabase(target: string, onDone: () => void) {
     return () => clearInterval(timer)
   }, [restarting, target, router])
 
-  async function run(url: string, password: string) {
+  async function run(password: string, url?: string) {
     setPending(true)
     setError(null)
     try {

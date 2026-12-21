@@ -36,12 +36,15 @@ job services can't do, and self-hosters shouldn't need another service to run. L
 process. With several, each runs its own queue, and a job can only be cancelled on the process
 that holds it.
 
-## A job keeps its input, sealed, until it succeeds
+## A job keeps its input, sealed, until it's no longer needed
+
+A job's input is kept until it succeeds; a database copy's, until the switch or the next copy.
 
 **Why:** a rerun needs what the job was started with, and for a database copy that includes the
-database password. It's encrypted with `BETTER_AUTH_SECRET` and deleted once the job succeeds.
-A rerun doesn't ask for the owner's password again: it can only copy to a database the owner
-already chose.
+database password; the switch needs that URL too, so the owner doesn't type it twice. It's
+encrypted with `BETTER_AUTH_SECRET`. A rerun or a switch doesn't take a URL from the request: it
+can only use a database the owner already chose. The old database is left behind after a switch,
+so the URL is deleted from it first.
 
 ## Copying the database needs the owner's password
 

@@ -29,7 +29,7 @@ export function SwitchStep({
   onStartOver,
 }: {
   job: CopyJob
-  /** The URL copied to, while this page still has it. */
+  /** The URL copied to, while this page still has it: only needed when the copy didn't keep it. */
   url: string
   canSwitch: boolean
   onStartOver: () => void
@@ -86,10 +86,12 @@ export function SwitchStep({
       ) : (
         <SwitchForm
           target={job.target}
-          knownUrl={url.trim()}
+          askUrl={!job.addressSaved && !url.trim()}
           pending={pending}
           error={error}
-          onSwitch={run}
+          onSwitch={(password, entered) =>
+            run(password, job.addressSaved ? undefined : entered || url.trim())
+          }
         />
       )}
     </StepFrame>

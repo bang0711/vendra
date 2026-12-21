@@ -97,15 +97,12 @@ export const databaseController = new Elysia({
     async ({ body, user, audit, request, server, status }) => {
       // Like the copy: pointing the shop at another database mustn't take a session alone.
       if (!(await DatabaseService.passwordMatches(user.id, body.password))) {
-        await audit(user, "database.password-refused", address(body.url), {
-          for: "switch",
-        })
+        await audit(user, "database.password-refused", null, { for: "switch" })
         return status(403, { message: "That's not your password." })
       }
       const event = {
         actor: { id: user.id, email: user.email },
         action: "database.switched",
-        target: address(body.url),
         ip: clientIp(server, request),
       }
       const switched = await DatabaseService.switchTo(body.url, event)
@@ -114,7 +111,7 @@ export const databaseController = new Elysia({
           message: switched.error,
         })
       // Also in this database's log, which stays behind with the old data.
-      await audit(user, event.action, event.target)
+      await audit(user, event.action, switched.target)
       // Docker restarts it (restart: unless-stopped), and lib/database-url.ts picks the new
       // database. The delay lets this answer reach the admin first.
       setTimeout(() => process.exit(0), 500)
@@ -122,7 +119,7 @@ export const databaseController = new Elysia({
     },
     {
       owner: true,
-      body: DatabaseModel.copy,
+      body: DatabaseModel.switch,
       response: {
         202: t.Object({ restarting: t.Boolean() }),
         403: DatabaseModel.failed,

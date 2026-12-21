@@ -60,17 +60,19 @@ const seconds = (ms: number) =>
 async function finish(
   id: string,
   state: "done" | "failed" | "cancelled",
-  error: string | null = null
+  error: string | null = null,
+  keepInput = false
 ) {
   // Only an unfinished job finishes: the monitor may have failed it already.
   const { count } = await prisma.job.updateMany({
     where: { id, state: { in: ["queued", "running"] } },
-    // A finished job keeps its input only to run again: a succeeded one has no use for it.
+    // A finished job keeps its input only to run again: a succeeded one has no use for it,
+    // unless its kind needs it next (`keepInput`).
     data: {
       state,
       error,
       finishedAt: new Date(),
-      ...(state === "done" && { input: null }),
+      ...(state === "done" && !keepInput && { input: null }),
     },
   })
   if (!count) return
@@ -113,6 +115,8 @@ type Work<I, P> = (input: I, job: JobContext<P>) => Promise<unknown>
 
 /** The work of each kind of job, as defineJob registered it. */
 const kinds = new Map<string, Work<never, object>>()
+// Kinds whose input outlives success, for the step after (see defineJob's `keepInput`).
+const keepsInput = new Set<string>()
 
 /** Queues a saved job of this process; it runs when no other job of its kind runs here. */
 function enqueue(job: Job, input: unknown) {
@@ -169,7 +173,7 @@ function enqueue(job: Job, input: unknown) {
           // Before finishing: the write only lands on a running job.
           await write()
           await logged
-          await finish(job.id, "done")
+          await finish(job.id, "done", null, keepsInput.has(job.kind))
         },
         async (error) => {
           await write()
@@ -194,8 +198,15 @@ function enqueue(job: Job, input: unknown) {
  * Registers what a job of `kind` does, and returns the function that starts one: it saves the
  * job, queued, with its input sealed (so a failed one can run again), and returns at once.
  */
-export function defineJob<I, P extends object>(kind: string, work: Work<I, P>) {
+export function defineJob<I, P extends object>(
+  kind: string,
+  work: Work<I, P>,
+  /** keepInput: a succeeded job keeps its input too, for the step after it (which clears it,
+   * `clearJobInput`). */
+  { keepInput = false }: { keepInput?: boolean } = {}
+) {
   kinds.set(kind, work as Work<never, object>)
+  if (keepInput) keepsInput.add(kind)
   return async (target: string, input: I): Promise<Job> => {
     const job = await prisma.job.create({
       data: {
@@ -361,3 +372,20 @@ export function startJobMonitor() {
   void round()
   setInterval(round, MONITOR_MS).unref()
 }
+
+/** A job's saved input, opened; null when none was kept or it can't be read. */
+export async function jobInput<I>(job: Job): Promise<I | null> {
+  if (!job.input) return null
+  try {
+    return JSON.parse(await open(job.input)) as I
+  } catch {
+    return null
+  }
+}
+
+/** Deletes the saved input of the jobs of `kind` that succeeded: its next step is done. */
+export const clearJobInput = (kind: string) =>
+  prisma.job.updateMany({
+    where: { kind, state: "done", input: { not: null } },
+    data: { input: null },
+  })

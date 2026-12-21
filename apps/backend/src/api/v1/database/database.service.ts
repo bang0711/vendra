@@ -14,7 +14,13 @@ import {
   type CopyProgress,
 } from "../../../lib/copy-database"
 import { SWITCH_FILE } from "../../../lib/database-url"
-import { cancelJob, defineJob, latestJob } from "../../../lib/jobs"
+import {
+  cancelJob,
+  clearJobInput,
+  defineJob,
+  jobInput,
+  latestJob,
+} from "../../../lib/jobs"
 import { maintenance } from "../../../lib/maintenance"
 import { strayObjects } from "../../../lib/migrate"
 import { prisma } from "../../../lib/prisma"
@@ -41,6 +47,8 @@ const view = (job: Job) => ({
   startedAt: job.startedAt?.toISOString() ?? null,
   finishedAt: job.finishedAt?.toISOString() ?? null,
   error: job.error,
+  // A finished copy keeps its URL (sealed) for the switch; one from before that doesn't.
+  addressSaved: job.input !== null,
   ...EMPTY,
   ...(job.progress as Partial<CopyProgress>),
 })
@@ -91,7 +99,9 @@ const runCopy = defineJob<{ url: string }, CopyProgress>(
     if (checked.state === "shop") throw new Error(HOLDS_SHOP)
     job.log(`It answers (PostgreSQL ${checked.version}) and holds no shop.`)
     await copyDatabase(own(), url, job)
-  }
+  },
+  // The URL stays (sealed) until the switch, so the owner needn't enter it again.
+  { keepInput: true }
 )
 
 export const DatabaseService = {
@@ -205,6 +215,8 @@ export const DatabaseService = {
         error: HOLDS_SHOP,
       }
 
+    // Only the newest finished copy can be switched to: older ones needn't keep a password.
+    await clearJobInput(KIND)
     const job = await runCopy(address(url), { url })
     return { ok: true, job: view(job) }
   },
@@ -217,9 +229,13 @@ export const DatabaseService = {
    * and writes are let in again.
    */
   async switchTo(
-    url: string,
-    event: AuditEntry
-  ): Promise<{ ok: true } | { ok: false; error: string; conflict?: boolean }> {
+    /** Only for a copy that didn't keep its URL (made before copies did). */
+    enteredUrl: string | undefined,
+    event: Omit<AuditEntry, "target">
+  ): Promise<
+    | { ok: true; target: string }
+    | { ok: false; error: string; conflict?: boolean }
+  > {
     if (!SWITCH_FILE)
       return {
         ok: false,
@@ -228,11 +244,25 @@ export const DatabaseService = {
           "This backend doesn't run in a Vendra install, so it can't restart itself. Set DATABASE_URL to the new database and restart it.",
       }
     const job = await latestJob(KIND)
-    if (job?.state !== "done" || job.target !== address(url))
+    if (job?.state !== "done")
       return {
         ok: false,
         conflict: true,
-        error: "Copy the shop to this database first.",
+        error: "Copy the shop to another database first.",
+      }
+    const saved = (await jobInput<{ url: string }>(job))?.url
+    const url = saved ?? enteredUrl
+    if (!url)
+      return {
+        ok: false,
+        conflict: true,
+        error: `Enter the URL of ${job.target}: this copy didn't keep it.`,
+      }
+    if (!saved && address(url) !== job.target)
+      return {
+        ok: false,
+        conflict: true,
+        error: `That's not the database the shop was copied to (${job.target}).`,
       }
     if (maintenance.on)
       return { ok: false, conflict: true, error: "A switch is under way." }
@@ -245,14 +275,18 @@ export const DatabaseService = {
         (tx) =>
           tx`INSERT INTO audit_event (id, "actorId", "actorEmail", action, target, details, ip)
           VALUES (${randomUUID()}, ${event.actor?.id ?? null}, ${event.actor?.email ?? null},
-            ${event.action}, ${event.target ?? null}, ${JSON.stringify(event.details ?? null)}::jsonb,
+            ${event.action}, ${job.target}, ${JSON.stringify(event.details ?? null)}::jsonb,
             ${event.ip ?? null})`
       )
       // Written whole, then renamed: a crash mid-write can't leave half a URL behind.
       const temp = `${SWITCH_FILE}.tmp`
       await writeFile(temp, `${url}\n`, { mode: 0o600 })
       await rename(temp, SWITCH_FILE)
-      return { ok: true } // writes stay out until the restart
+      // The old database stays behind: it mustn't keep the new one's password.
+      await clearJobInput(KIND).catch((error) =>
+        console.error("[database] couldn't clear the copy's saved URL", error)
+      )
+      return { ok: true, target: job.target } // writes stay out until the restart
     } catch (error) {
       maintenance.on = false
       return {

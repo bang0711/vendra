@@ -26,15 +26,19 @@ import { AllowlistEntry } from "./allowlist-entry"
 export function AllowlistEditor({
   entries,
   onChange,
+  disabled,
 }: {
   entries: string[]
   onChange: (entries: string[]) => void
+  /** While a change is saving. */
+  disabled?: boolean
 }) {
   const [draft, setDraft] = useState("")
   const [error, setError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   function add() {
+    if (disabled) return
     const entry = draft.trim().toLowerCase()
     if (!ALLOWLIST_ENTRY.test(entry)) {
       setError("Enter an email (ann@acme.com) or a domain (@acme.com).")
@@ -48,7 +52,7 @@ export function AllowlistEditor({
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key !== "Enter") return
-    event.preventDefault() // add the entry, don't submit the settings form
+    event.preventDefault()
     add()
   }
 
@@ -65,6 +69,7 @@ export function AllowlistEditor({
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="ann@acme.com or @acme.com"
+            disabled={disabled}
             aria-invalid={error ? true : undefined}
           />
 
@@ -73,7 +78,11 @@ export function AllowlistEditor({
           </InputGroupAddon>
 
           <InputGroupAddon align="inline-end">
-            <InputGroupButton variant="secondary" onClick={add}>
+            <InputGroupButton
+              variant="secondary"
+              onClick={add}
+              disabled={disabled}
+            >
               <Plus aria-hidden="true" />
               Add
             </InputGroupButton>
@@ -98,6 +107,7 @@ export function AllowlistEditor({
             <AllowlistEntry
               key={entry}
               entry={entry}
+              disabled={disabled}
               onRemove={() => onChange(entries.filter((e) => e !== entry))}
             />
           ))}

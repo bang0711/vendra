@@ -15,14 +15,14 @@ cookie and sends visitors without one to `/sign-in`; the dashboard layout then a
 | `/change-password`                                                 | Forced after the owner added the account with a password                             |
 | `/`                                                                | Home (placeholder)                                                                   |
 | `/orders`, `/products`, `/customers`, `/storefront/*`, `/settings` | Placeholders                                                                         |
-| `/admin/users`                                                     | Accounts; the owner adds people with a password                                      |
-| `/admin/sign-in`                                                   | Sign-in methods, provider keys, app name, allowlist, live preview                    |
+| `/admin/team`                                                      | Accounts (the owner adds people with a password) and the allowlist, saved per change |
+| `/admin/sign-in`                                                   | Sign-in methods, provider keys, app name, live preview                               |
 | `/admin/email`                                                     | SMTP server with provider presets, test email, reset to installer's                  |
 | `/admin/database`                                                  | The database in use; copy the shop to another one, then switch and restart (3 steps) |
 | `/admin/jobs`                                                      | Background jobs: counts per state, list, rerun all failed                            |
 | `/admin/jobs/[id]`                                                 | One job: progress (per table for a copy), details, live log, cancel or rerun         |
 | `/admin/audit-log`                                                 | Who signed in and who changed what: by area, paged                                   |
-| `/admin/appearance`                                                | Placeholder                                                                          |
+| `/admin/appearance`                                                | Mode and sidebar layout for each person; the owner's theme and logo for all          |
 
 The sidebar comes from `config/navigation.ts`. Settings pages answer non-owners with
 `OwnerOnlyNotice` (the API returns 403).
@@ -38,6 +38,17 @@ hooks/          client hooks (useAuthAction, useJobAction, ...)
 public/brands/  provider logos for the email presets
 ```
 
+- The owner's theme and logo (Admin > Appearance) reach every page from the root layout.
+  A theme is stored as one `#rrggbb` color; `lib/theme-palette.ts` builds a whole light and dark
+  palette from it (backgrounds, cards, borders, sidebar, hover and primary, grays leaning toward
+  its hue). A grayish color (Zinc, Slate, Stone) makes a neutral theme with a near-black primary;
+  any other color becomes the primary, with white or near-black text, whichever contrasts more.
+  `AccentStyle` writes it as a stylesheet, and the logo replaces Vendra's in the sidebar and on the
+  sign-in pages (`CustomLogo`). Picking a theme previews it on the whole page before saving
+  (`useAccentPreview`). The presets are in `config/accent-colors.ts`.
+- Each person picks the sidebar's layout (standard, floating or inset) in Admin > Appearance. It's
+  kept in the `sidebar_variant` cookie, next to `sidebar_state`, so the dashboard layout renders
+  it on the server (`lib/sidebar-variant.ts`).
 - One component per file, named after it in kebab-case. Keep `"use client"` components small.
 - Types of API data come from the client, not hand-written: e.g. `lib/jobs.ts` reads
   `JobList` off `Api["job"]["list"]`.

@@ -8,8 +8,10 @@ import type { PublicSignInSettings } from "@/lib/sign-in-settings"
  */
 export function SignInPreview({
   settings,
+  logo,
 }: {
   settings: PublicSignInSettings
+  logo: string | null
 }) {
   return (
     <section className="flex flex-col gap-3">
@@ -25,7 +27,7 @@ export function SignInPreview({
         inert
         className="flex flex-col items-center gap-6 rounded-xl border bg-muted/40 p-6"
       >
-        <AppBrand appName={settings.appName} />
+        <AppBrand appName={settings.appName} logo={logo} />
 
         <div className="flex w-full flex-col">
           <SignInPanel settings={settings} />

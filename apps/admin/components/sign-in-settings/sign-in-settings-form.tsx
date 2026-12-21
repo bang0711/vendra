@@ -24,15 +24,17 @@ import {
   type SocialProviderId,
 } from "@/lib/sign-in-settings"
 
-import { AllowlistEditor } from "./allowlist-editor"
 import { ApplicationNameField } from "./application-name-field"
 import { MethodSection } from "./method-section"
 import { MethodSwitch } from "./method-switch"
 import { ProviderRow } from "./provider-row"
 import { SignInPreview } from "./sign-in-preview"
 
-/** What the page's Save sends. Provider keys are saved on their own, from their dialog. */
-type Draft = Omit<SignInSettings, "providers"> & {
+/**
+ * What the page's Save sends. Provider keys are saved on their own, from their dialog, and the
+ * allowlist from Admin > Team.
+ */
+type Draft = Omit<SignInSettings, "providers" | "allowlist"> & {
   enabledProviders: SocialProviderId[]
 }
 
@@ -41,12 +43,18 @@ const draftOf = (s: SignInSettings): Draft => ({
   password: s.password,
   emailCode: s.emailCode,
   magicLink: s.magicLink,
-  allowlist: s.allowlist,
   enabledProviders: s.providers.filter((p) => p.enabled).map((p) => p.id),
 })
 
-/** Admin > Sign-in: name, methods, providers' keys and who has access, with a live preview. */
-export function SignInSettingsForm({ initial }: { initial: SignInSettings }) {
+/** Admin > Sign-in: name, methods and providers' keys, with a live preview. */
+export function SignInSettingsForm({
+  initial,
+  logo,
+}: {
+  initial: SignInSettings
+  /** The owner's logo (Admin > Appearance), for the preview. */
+  logo: string | null
+}) {
   const [providers, setProviders] = useState(initial.providers)
   const [saved, setSaved] = useState(() => draftOf(initial))
   const [draft, setDraft] = useState(() => draftOf(initial))
@@ -171,24 +179,6 @@ export function SignInSettingsForm({ initial }: { initial: SignInSettings }) {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Access</CardTitle>
-
-            <CardDescription>
-              Only emails and domains on the allowlist can get an account.
-              People who already have one can always sign in.
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent>
-            <AllowlistEditor
-              entries={draft.allowlist}
-              onChange={(allowlist) => update({ allowlist })}
-            />
-          </CardContent>
-        </Card>
-
         <FormError
           message={
             anyMethodOn ? error : "Turn on at least one sign-in method to save."
@@ -226,7 +216,7 @@ export function SignInSettingsForm({ initial }: { initial: SignInSettings }) {
 
       {/* Outside the form: the preview holds the sign-in panel's own <form>. */}
       <aside className="xl:sticky xl:top-6" aria-label="Preview">
-        <SignInPreview settings={preview} />
+        <SignInPreview settings={preview} logo={logo} />
       </aside>
     </div>
   )

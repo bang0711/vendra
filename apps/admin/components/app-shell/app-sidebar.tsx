@@ -7,18 +7,27 @@ import {
 } from "@workspace/ui/components/sidebar"
 
 import { NAV_FOOTER, NAV_GROUPS } from "@/config/navigation"
+import type { SidebarVariant } from "@/lib/sidebar-variant"
 
 import { AppSidebarRail } from "./app-sidebar-rail"
 import { NavGroup } from "./nav-group"
 import { NavItem } from "./nav-item"
 import { NavUser, type SessionUser } from "./nav-user"
-import { SidebarBrand } from "./sidebar-brand"
+import { SidebarBrand, type Brand } from "./sidebar-brand"
 
-export function AppSidebar({ user }: { user: SessionUser }) {
+export function AppSidebar({
+  user,
+  brand,
+  variant,
+}: {
+  user: SessionUser
+  brand: Brand
+  variant: SidebarVariant
+}) {
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" variant={variant}>
       <SidebarHeader>
-        <SidebarBrand />
+        <SidebarBrand brand={brand} />
       </SidebarHeader>
 
       <SidebarContent role="navigation" aria-label="Primary">

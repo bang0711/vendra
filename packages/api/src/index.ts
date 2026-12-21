@@ -28,6 +28,15 @@ export function createApi(baseURL: string, headers?: HeadersGetter) {
   }).api.v1
 
   return {
+    appearance: {
+      /** The admin's accent color and logo path; public, no session needed. */
+      get: () => v1.appearance.get(),
+      /** `accent` "#rrggbb", or null for the theme's own color. */
+      setAccent: (accent: string | null) => v1.appearance.put({ accent }),
+      /** `status` 422 unless it's a PNG, JPEG, WebP or SVG image. */
+      setLogo: (file: File) => v1.appearance.logo.put({ file }),
+      removeLogo: () => v1.appearance.logo.delete(),
+    },
     health: {
       check: () => v1.health.get(),
     },
@@ -46,6 +55,9 @@ export function createApi(baseURL: string, headers?: HeadersGetter) {
       /** `status` 422 when no sign-in method would be left on. */
       update: (body: Parameters<(typeof v1)["sign-in-settings"]["put"]>[0]) =>
         v1["sign-in-settings"].put(body),
+      /** Replaces the allowlist (who may get an account); Admin > Team saves it on its own. */
+      setAllowlist: (allowlist: string[]) =>
+        v1["sign-in-settings"].allowlist.put({ allowlist }),
       /** Saves a provider's keys; leave out `clientSecret` to keep the stored one. */
       saveProvider: (
         id: Parameters<(typeof v1)["sign-in-settings"]["providers"]>[0]["id"],

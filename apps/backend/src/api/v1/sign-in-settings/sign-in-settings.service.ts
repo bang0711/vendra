@@ -10,7 +10,6 @@ type Update = {
   password: boolean
   emailCode: boolean
   magicLink: boolean
-  allowlist: string[]
   enabledProviders: SocialProviderId[]
 }
 
@@ -90,13 +89,7 @@ export const SignInSettingsService = {
     if (!input.password && !input.emailCode && !input.magicLink && !anySocial)
       return null
 
-    const data = {
-      ...input,
-      appName: input.appName.trim(),
-      allowlist: [
-        ...new Set(input.allowlist.map((e) => e.trim().toLowerCase())),
-      ],
-    }
+    const data = { ...input, appName: input.appName.trim() }
     const row = await prisma.signInSettings.upsert({
       where: { id: ID },
       create: { id: ID, ...data },
@@ -105,6 +98,18 @@ export const SignInSettingsService = {
     cached = Promise.resolve(row)
     await SocialProviderService.setEnabled(enabledProviders)
     return this.get()
+  },
+
+  /** Replaces the allowlist; resolves with it as stored (lowercase, no repeats). */
+  async setAllowlist(entries: string[]) {
+    const allowlist = [...new Set(entries.map((e) => e.trim().toLowerCase()))]
+    const row = await prisma.signInSettings.upsert({
+      where: { id: ID },
+      create: { id: ID, allowlist },
+      update: { allowlist },
+    })
+    cached = Promise.resolve(row)
+    return row.allowlist
   },
 
   /** Whether `email` may get a new account: the owner on a fresh install, then the allowlist. */

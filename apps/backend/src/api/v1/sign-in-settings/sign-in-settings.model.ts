@@ -67,9 +67,10 @@ export const SignInSettingsModel = {
     password: t.Boolean(),
     emailCode: t.Boolean(),
     magicLink: t.Boolean(),
-    allowlist,
     enabledProviders: t.Array(providerId, { uniqueItems: true }),
   }),
+  /** Who may get an account; Admin > Team saves it on its own. */
+  allowlist: t.Object({ allowlist }),
   provider,
   credentials: t.Object({
     clientId: t.String({ minLength: 1, maxLength: 500, pattern: "\\S" }),

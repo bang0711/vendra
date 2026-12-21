@@ -15,9 +15,11 @@ import { TooltipAction } from "@workspace/ui/components/tooltip-action"
 export function AllowlistEntry({
   entry,
   onRemove,
+  disabled,
 }: {
   entry: string
   onRemove: () => void
+  disabled?: boolean
 }) {
   const domain = entry.startsWith("@")
   const Icon = domain ? Globe : Mail
@@ -44,6 +46,7 @@ export function AllowlistEntry({
             size="icon-sm"
             aria-label={`Remove ${entry}`}
             onClick={onRemove}
+            disabled={disabled}
           >
             <X aria-hidden="true" />
           </Button>

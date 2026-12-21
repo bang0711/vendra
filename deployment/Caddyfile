@@ -5,11 +5,17 @@
 import Caddyfile.admin
 
 {$STOREFRONT_SITE} {
+	# zstd or gzip for every reply (the API's JSON too); the Next apps leave it to Caddy.
+	encode zstd gzip
+
 	handle /api/* {
 		reverse_proxy backend:3002
 	}
 
 	handle {
-		reverse_proxy storefront:3000
+		reverse_proxy storefront:3000 {
+			# Sends each part as it renders, so streamed pages still show their loading states.
+			flush_interval -1
+		}
 	}
 }

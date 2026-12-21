@@ -10,7 +10,7 @@ import {
   EmptyTitle,
 } from "@workspace/ui/components/empty"
 
-/** Shown while the allowlist is empty: only the owner can sign in. */
+/** Shown while the allowlist is empty: nobody can get an account by signing in. */
 export function AllowlistEmpty({ onAdd }: { onAdd: () => void }) {
   return (
     <Empty className="border border-dashed">
@@ -19,10 +19,11 @@ export function AllowlistEmpty({ onAdd }: { onAdd: () => void }) {
           <ShieldCheck aria-hidden="true" />
         </EmptyMedia>
 
-        <EmptyTitle>Only you can sign in</EmptyTitle>
+        <EmptyTitle>Nobody else can get an account</EmptyTitle>
 
         <EmptyDescription>
-          Add someone&apos;s email, or your team&apos;s domain, to let them in.
+          Add someone&apos;s email, or your team&apos;s domain. They get an
+          account the first time they sign in.
         </EmptyDescription>
       </EmptyHeader>
 

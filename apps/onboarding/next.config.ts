@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   transpilePackages: ["@workspace/ui"],
   devIndicators: false,
+  // No image here needs resizing (the logos are SVGs); the Dockerfile drops sharp from the build,
+  // about 20 MB per app.
+  images: { unoptimized: true },
 }
 
 export default nextConfig

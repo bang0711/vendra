@@ -6,6 +6,8 @@ import { ThemeProvider } from "@workspace/ui/components/theme-provider"
 import { TooltipProvider } from "@workspace/ui/components/tooltip"
 import { cn } from "@workspace/ui/lib/utils"
 
+import { AccentStyle } from "@/components/appearance/accent-style"
+
 import "@workspace/ui/globals.css"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
@@ -38,6 +40,8 @@ export default function RootLayout({
       )}
     >
       <body>
+        <AccentStyle />
+
         <ThemeProvider>
           <TooltipProvider>{children}</TooltipProvider>
 

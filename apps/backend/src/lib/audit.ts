@@ -119,13 +119,3 @@ export async function pruneAuditLog(now = Date.now()) {
   })
   return count
 }
-
-/** Prunes the audit log at start, then once a day. */
-export function startAuditRetention() {
-  const prune = () =>
-    pruneAuditLog().catch((error) =>
-      console.error("[audit] couldn't prune old events", error)
-    )
-  void prune()
-  setInterval(prune, DAY_MS).unref()
-}

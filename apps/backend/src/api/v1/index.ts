@@ -1,6 +1,7 @@
 import { Elysia } from "elysia"
 
 import { API_V1 } from "../prefix"
+import { appearanceController } from "./appearance/appearance.controller"
 import { auditController } from "./audit/audit.controller"
 import { authController } from "./auth/auth.controller"
 import { databaseController } from "./database/database.controller"
@@ -20,6 +21,7 @@ import { userController } from "./user/user.controller"
  * Add only the files a service needs; the controller is always there.
  */
 export const v1 = new Elysia({ prefix: API_V1 })
+  .use(appearanceController)
   .use(auditController)
   .use(authController)
   .use(databaseController)

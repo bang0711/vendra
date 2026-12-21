@@ -46,6 +46,24 @@ export const signInSettingsController = new Elysia({
     }
   )
   .put(
+    "/allowlist",
+    async ({ body, user, audit }) => {
+      const before = (await SignInSettingsService.get()).allowlist
+      const allowlist = await SignInSettingsService.setAllowlist(body.allowlist)
+      await audit(user, "user.allowlist-updated", null, {
+        added: allowlist.filter((e) => !before.includes(e)),
+        removed: before.filter((e) => !allowlist.includes(e)),
+      })
+      return { allowlist }
+    },
+    {
+      owner: true,
+      body: SignInSettingsModel.allowlist,
+      response: SignInSettingsModel.allowlist,
+      detail: { summary: "Replace the allowlist" },
+    }
+  )
+  .put(
     "/providers/:id",
     async ({ params, body, user, audit, status }) => {
       const provider = await SocialProviderService.saveCredentials(

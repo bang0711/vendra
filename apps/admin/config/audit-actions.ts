@@ -1,3 +1,5 @@
+import { ACCENT_COLORS } from "./accent-colors"
+
 type Details = Record<string, unknown> | null
 
 type AuditActionInfo = {
@@ -42,6 +44,19 @@ export const AUDIT_ACTIONS: Record<string, AuditActionInfo> = {
   "auth.owner-created": { label: "Created the owner account" },
   "auth.password-changed": { label: "Changed their password" },
   "user.added": { label: "Added a user" },
+  "user.allowlist-updated": {
+    label: "Changed the allowlist",
+    describe: (details) => {
+      const list = (key: string) =>
+        Array.isArray(details?.[key]) ? (details[key] as unknown[]) : []
+      return [
+        list("added").length && `Added ${list("added").join(", ")}`,
+        list("removed").length && `Removed ${list("removed").join(", ")}`,
+      ]
+        .filter(Boolean)
+        .join("; ")
+    },
+  },
   "settings.sign-in-updated": {
     label: "Changed the sign-in settings",
     describe: (details) => {
@@ -62,6 +77,16 @@ export const AUDIT_ACTIONS: Record<string, AuditActionInfo> = {
     label: "Went back to the installer's email settings",
   },
   "settings.email-test-sent": { label: "Sent a test email" },
+  "settings.appearance-updated": {
+    label: "Changed the theme",
+    describe: (details) => {
+      const accent = text(details?.accent)
+      if (!accent) return "Back to the default"
+      return ACCENT_COLORS.find((c) => c.value === accent)?.name ?? accent
+    },
+  },
+  "settings.logo-saved": { label: "Uploaded the logo" },
+  "settings.logo-removed": { label: "Removed the logo" },
   "database.checked": {
     label: "Checked a database",
     describe: (details) => {

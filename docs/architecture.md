@@ -21,7 +21,8 @@ placeholder pages too.
 
 ## How the parts talk
 
-- The API lives under `/api/v1`. Its reference (Scalar) is at `/api/v1/docs`.
+- The API lives under `/api/v1`. Its reference (Scalar) is at `/api/v1/docs`, with Vendra's icon
+  in the tab (`apps/backend/src/lib/brand-icon.ts`).
 - Frontends call it through `packages/api` (`createApi`), which types every request and response
   from the backend's routes: a changed route breaks the frontend's typecheck, not production.
   Calls resolve to `{ data, error, status }` and don't throw.
@@ -30,7 +31,8 @@ placeholder pages too.
 - Sign-in, sign-up and sign-out go through Better Auth's own client, not `packages/api`.
 - In production, Caddy serves both addresses (admin and storefront), gets their HTTPS
   certificates, and sends `/api` to the backend and everything else to the app. Each site is one
-  origin for the browser.
+  origin for the browser. Caddy compresses every reply (zstd or gzip), so the Next apps don't
+  (`compress: false`), and passes pages on as they stream.
 
 ## Local development
 
@@ -65,6 +67,8 @@ is no automated test suite yet.
 - One Docker image, `bangdeptrai/vendra` (the `Dockerfile`), holds every service. Each service runs
   in its own container from that image (`deployment/docker-compose.yml`); `deployment/vendra.sh`
   picks which one. Containers restart by themselves; migrations run on every backend start.
+- The image runs on Alpine; the apps build in Debian stages. The Next apps don't resize images
+  (`images.unoptimized`), so the Dockerfile deletes `sharp` from their builds.
 - Compose profiles switch optional parts on: the storefront, the bundled Postgres, Mailpit,
   `tools` (a Postgres client image the installer uses for database moves).
 - The backend has its own volume, `backend-state` at `/state` (`STATE_DIR`): Admin > Database

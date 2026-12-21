@@ -22,7 +22,7 @@ prisma/migrations/     SQL migrations
 A service only has the files it needs; register its controller in `src/api/v1/index.ts`, then add
 its calls to `packages/api/src/index.ts`.
 
-Services: `auth`, `user`, `shop`, `health`, `sign-in-settings`, `email-settings`, `database`, `job`,
+Services: `appearance`, `auth`, `user`, `shop`, `health`, `sign-in-settings`, `email-settings`, `database`, `job`,
 `audit`.
 
 ## Auth and access
@@ -31,13 +31,14 @@ Services: `auth`, `user`, `shop`, `health`, `sign-in-settings`, `email-settings`
   Google, GitHub, Microsoft, Facebook and Discord.
 - The **owner** is the first account created on a fresh install. After that, nobody signs up
   freely: someone gets an account by signing in while their email or domain is on the allowlist
-  (Admin > Sign-in), or when the owner adds them (Admin > Users, with a password they must change
+  (Admin > Team), or when the owner adds them (Admin > Team, with a password they must change
   at first sign-in).
 - Route guards (`authPlugin` macros): `signedIn` (any session), `auth` (also 403 until a password
   set by the owner is changed), `owner` (also 403 unless the user owns the admin). Settings
   routes are `owner`.
 - Sign-in methods, the app name, the allowlist and provider keys are stored in the database
-  (`sign-in-settings`). Saving provider keys rebuilds the Better Auth instance (`reloadAuth`), so
+  (`sign-in-settings`). The allowlist has its own route (`PUT /sign-in-settings/allowlist`), since
+  Admin > Team saves it apart from the rest. Saving provider keys rebuilds the Better Auth instance (`reloadAuth`), so
   use `auth.x` at call time, never a cached copy.
 - Rate limits and the sign-in email cooldown live in process memory: fine for one API instance.
 
@@ -50,6 +51,11 @@ Services: `auth`, `user`, `shop`, `health`, `sign-in-settings`, `email-settings`
   environment variables, else off. Saving verifies the login first. `POST /email-settings/test`
   sends with the settings in the request, unsaved. `lib/mailer.ts` always asks the service for
   the current transport.
+- **Appearance** (`appearance`, one row): the owner's theme color (`#rrggbb`, the admin builds the theme from it) and logo (PNG,
+  JPEG, WebP or SVG, 512 KB at most, its type read from its first bytes), stored in the database.
+  `GET /appearance` is public (the sign-in page needs it) and gives the logo's path with a
+  version, so `GET /appearance/logo` can be cached for a year; it's sent with a CSP that keeps an
+  SVG from running scripts. `GET /user/me` says whether the user is the owner.
 
 ## Audit log (`lib/audit.ts`)
 
@@ -67,8 +73,9 @@ paged, filtered by area: `auth`, `user`, `settings`, `database`, `job`, `api`).
 - The safety net (`auditWrites`, mounted in `src/index.ts`): a write (POST, PUT, PATCH, DELETE)
   that succeeded for a signed-in user and recorded no event of its own is recorded as `api.write`
   with its method and path, so a new route can't change things unseen.
-- Events are kept for a year (`AUDIT_RETENTION_DAYS`, 365): `startAuditRetention()` deletes
-  older ones at start and once a day. Nothing else deletes them.
+- Events are kept for a year (`AUDIT_RETENTION_DAYS`, 365): `pruneAuditLog()` deletes older
+  ones at start and once a day (`daily()` in `lib/daily.ts`, started in `src/index.ts`). Nothing
+  else deletes them.
 - Admin labels each action in `apps/admin/config/audit-actions.ts`: add a label there with a new
   action.
 
@@ -160,5 +167,21 @@ settings ([installer.md](installer.md)).
 | `bun run db:seed-load --remove`      | Takes those rows out again                                        |
 | `vendra create-owner` (in the image) | Creates the owner from `{"email","password"}` on stdin            |
 
-The seed rows are one "Load test" user without a password, its expired sessions (70%) and expired
-verification codes (30%). The script refuses to run with `NODE_ENV=production`.
+The seed rows are one "Load test" user without a password, its sessions (70%, with random tokens
+nobody holds) and verification codes for no real sign-in (30%). They expire in 30 days, then the
+daily cleanup deletes them. The script refuses to run with `NODE_ENV=production`.
+
+## Cleanup
+
+`src/index.ts` runs two cleanups at start and once a day (`daily()` in `lib/daily.ts`; a failure
+is logged and retried the next day):
+
+- `pruneAuditLog()`: audit events older than a year.
+- `pruneExpiredSignIns()` (`lib/expired-sign-ins.ts`): expired sessions and verification codes.
+  Better Auth drops one only when it's read again, so the rest would pile up and slow every
+  database copy.
+
+## Build
+
+`bun run build` bundles the API and its scripts (`migrate`, `create-owner`) into `dist/`,
+minified, with the code they share split into chunks so the scripts don't each carry a copy.

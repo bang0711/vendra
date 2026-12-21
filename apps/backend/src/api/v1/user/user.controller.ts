@@ -2,6 +2,7 @@ import { Elysia } from "elysia"
 
 import { auditPlugin } from "../../../lib/audit"
 import { authPlugin } from "../../../lib/auth"
+import { SignInSettingsService } from "../sign-in-settings/sign-in-settings.service"
 import { UserModel } from "./user.model"
 import { UserService } from "./user.service"
 
@@ -10,10 +11,20 @@ export const userController = new Elysia({ prefix: "/user", tags: ["User"] })
   .use(auditPlugin)
   // `signedIn`: also answers someone who must change their password, so admin can send them
   // to that page.
-  .get("/me", ({ user }) => user, {
-    signedIn: true,
-    detail: { summary: "Current user (needs a session cookie)" },
-  })
+  .get(
+    "/me",
+    async ({ user }) => ({
+      ...user,
+      owner: await SignInSettingsService.isOwner(user.id),
+    }),
+    {
+      signedIn: true,
+      detail: {
+        summary:
+          "Current user, and whether they own the admin (needs a session cookie)",
+      },
+    }
+  )
   .get("", () => UserService.list(), {
     owner: true,
     response: UserModel.list,

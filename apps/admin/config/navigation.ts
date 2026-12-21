@@ -46,7 +46,7 @@ export const NAV_GROUPS: NavGroup[] = [
     // This admin app itself, not the shop.
     label: "Admin",
     items: [
-      { title: "Users", href: "/admin/users", icon: UserCog },
+      { title: "Team", href: "/admin/team", icon: UserCog },
       { title: "Sign-in", href: "/admin/sign-in", icon: KeyRound },
       { title: "Email", href: "/admin/email", icon: Mail },
       { title: "Database", href: "/admin/database", icon: Database },

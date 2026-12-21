@@ -1,0 +1,13 @@
+// The admin's look for everyone, edited on Admin > Appearance. Always a single row (id 1).
+model Appearance {
+  id        Int      @id @default(1)
+  // "#rrggbb", in place of the theme's primary color; null keeps the theme's own.
+  accent    String?
+  // Shown instead of Vendra's logo in the sidebar and on the sign-in page.
+  logo      Bytes?
+  // "image/png", "image/jpeg", "image/webp" or "image/svg+xml", read from the file's first bytes.
+  logoType  String?
+  updatedAt DateTime @updatedAt
+
+  @@map("appearance")
+}

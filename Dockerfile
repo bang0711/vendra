@@ -22,6 +22,10 @@ COPY packages/typescript-config/package.json packages/typescript-config/
 # The backend's postinstall generates the Prisma client from the schema copied above.
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
 
+# Next traces sharp (its image resizer, about 20 MB) into every build; no app resizes images
+# (images.unoptimized in each next.config.ts), so the app stages delete it from their output.
+ENV DROP_SHARP=".next/standalone/node_modules/.bun/sharp@* .next/standalone/node_modules/.bun/@img+* .next/standalone/node_modules/.bun/node_modules/sharp .next/standalone/node_modules/.bun/node_modules/@img .next/standalone/node_modules/.bun/next@*/node_modules/sharp"
+
 # Each app builds in its own stage from its own sources, so a change to one app leaves the
 # others cached, and their layers in the final image unchanged (upgrades only download changes).
 FROM deps AS backend
@@ -42,23 +46,25 @@ FROM web AS admin
 COPY apps/admin apps/admin
 
 # API_URL only lets the build load lib/api.ts; the real one is read when the server runs.
-RUN cd apps/admin && API_URL=http://backend:3002 bun run build
+RUN cd apps/admin && API_URL=http://backend:3002 bun run build && rm -rf $DROP_SHARP
 
 FROM web AS storefront
 
 COPY apps/storefront apps/storefront
 
-RUN cd apps/storefront && API_URL=http://backend:3002 bun run build
+RUN cd apps/storefront && API_URL=http://backend:3002 bun run build && rm -rf $DROP_SHARP
 
 FROM deps AS onboarding
 
 COPY packages packages
 COPY apps/onboarding apps/onboarding
 
-RUN cd apps/onboarding && bun run build
+RUN cd apps/onboarding && bun run build && rm -rf $DROP_SHARP
 
-# The image: Bun runs every part; Caddy and the Docker CLI come in as single binaries.
-FROM oven/bun:1.4.5-slim
+# The image: Bun runs every part; Caddy and the Docker CLI come in as single binaries. Alpine,
+# not Debian: about 110 MB smaller, and nothing the image runs needs glibc (the builds above
+# stay on Debian, where every package has a prebuilt binary).
+FROM oven/bun:1.4.5-alpine
 
 WORKDIR /app
 

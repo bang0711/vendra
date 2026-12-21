@@ -1,6 +1,6 @@
 import { Skeleton } from "@workspace/ui/components/skeleton"
 
-/** Mirrors the page: header, then a few user rows. */
+/** Mirrors the page: header, a few user rows, then the Access card. */
 export default function Loading() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true">
@@ -15,6 +15,8 @@ export default function Loading() {
 
         <Skeleton className="h-16 w-full" />
       </div>
+
+      <Skeleton className="h-64 w-full" />
     </div>
   )
 }

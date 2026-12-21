@@ -39,10 +39,10 @@ export function AuditEmpty({ area }: { area?: AuditArea }) {
         <Button
           variant="outline"
           size="sm"
-          render={<Link href={area ? "/admin/audit-log" : "/admin/users"} />}
+          render={<Link href={area ? "/admin/audit-log" : "/admin/team"} />}
           nativeButton={false}
         >
-          {area ? "Show everything" : "Go to Users"}
+          {area ? "Show everything" : "Go to Team"}
         </Button>
       </EmptyContent>
     </Empty>

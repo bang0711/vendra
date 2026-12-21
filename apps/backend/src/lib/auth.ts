@@ -206,7 +206,7 @@ function createAuth(social: SocialCredentials) {
         if (emailTooSoon(`${ctx.path} ${email.trim().toLowerCase()}`))
           throw emailTooSoonError()
       }),
-      // A new password clears the flag Admin > Users sets on the accounts it adds.
+      // A new password clears the flag Admin > Team sets on the accounts it adds.
       after: createAuthMiddleware(async (ctx) => {
         await auditAuth(ctx)
         if (ctx.path !== "/change-password") return

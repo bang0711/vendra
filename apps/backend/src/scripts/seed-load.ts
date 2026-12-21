@@ -4,7 +4,8 @@
 //   bun run db:seed-load 250000     another amount
 //   bun run db:seed-load --remove   takes them all out again
 // The rows are inert: one "Load test" user without a password (nobody can sign in as it), its
-// sessions, all expired, and expired verification codes.
+// sessions, with random tokens nobody holds, and codes for no real sign-in. They expire in 30
+// days (the backend's daily cleanup deletes expired ones, so they can't be expired already).
 import { SQL } from "bun"
 
 const USER_ID = "load-test-user"
@@ -67,14 +68,14 @@ try {
         if (table === "sessions")
           await sql`
             INSERT INTO session (id, "expiresAt", token, "createdAt", "updatedAt", "userId", "userAgent")
-            SELECT 'load-test-' || gen_random_uuid(), now() - interval '1 day',
+            SELECT 'load-test-' || gen_random_uuid(), now() + interval '30 days',
               gen_random_uuid()::text, now(), now(), ${USER_ID}, 'Vendra load test'
             FROM generate_series(1, ${n}::int)`
         else
           await sql`
             INSERT INTO verification (id, identifier, value, "expiresAt", "createdAt", "updatedAt")
             SELECT 'load-test-' || gen_random_uuid(), ${PREFIX} || i, md5(random()::text),
-              now() - interval '1 day', now(), now()
+              now() + interval '30 days', now(), now()
             FROM generate_series(1, ${n}::int) AS i`
         done += n
         console.log(`${count(done)} of ${count(total)} ${table} (${elapsed()})`)

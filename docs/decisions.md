@@ -56,6 +56,26 @@ to send it somewhere.
 The sign-in settings apply to the admin. Customer sign-in on the storefront isn't built yet; it
 will get its own settings.
 
+## Admin > Team holds the accounts and the allowlist
+
+The admin's people page is Team (`/admin/team`), not Users, and the allowlist lives there, not on
+Admin > Sign-in. Each change to the allowlist saves at once.
+
+**Why:** who can get an account is part of managing the team, and "users" is kept for the
+people who use the shop's apps, which get their own page later.
+
+## Admin > Appearance: the mode is each person's, the theme and logo are the owner's
+
+Each person picks light, dark or the device's mode, and the sidebar's layout, kept in their
+browser. The owner sets one theme and logo for everyone, stored in the database (the logo too: no
+file storage yet). A theme is a whole palette, not only an accent: an accent alone changed so
+little that saving one looked like nothing happened. It's stored as one color and the palette is
+built from it, so any color makes a theme and the backend needs no list of presets.
+
+**Why:** light or dark is a personal preference; the theme and logo are the shop's identity, so
+one person sets them for all. Keeping the logo in the database means it moves with a database copy
+and needs no volume.
+
 ## The storefront's tab icon waits for shop settings
 
 The storefront uses Vendra's icon until there's a shop settings model to hold a shop's own logo
@@ -65,6 +85,21 @@ and icon.
 
 **Why:** one thing to build, pull and version. Each service still runs in its own container from
 it, so one crashing doesn't take down the others.
+
+## The image runs on Alpine, without sharp
+
+The final image is `oven/bun` on Alpine, and the Next builds ship without `sharp`. With a
+minified backend, that took the image from 623 to 414 MB unpacked, and from 165 to 110 MB to
+download.
+
+**Why:** everything the image runs is Bun code or a static binary (Caddy, the Docker CLI), so
+nothing needs glibc. The only `next/image` use is SVG logos, which Next never resizes. A feature
+that needs resized photos brings `sharp` back (and checks it works on Alpine).
+
+## Expired sessions and sign-in codes are deleted daily
+
+**Why:** Better Auth deletes one only when it's read again, so the rest pile up, and every row
+makes a database copy slower.
 
 ## The audit log: each route records its own event, a safety net catches the rest
 

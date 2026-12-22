@@ -6,13 +6,13 @@ import { toast } from "sonner"
 import { Button } from "@workspace/ui/components/button"
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
+import { CredentialField } from "@workspace/ui/components/credential-field"
 import { FieldGroup, FieldSeparator } from "@workspace/ui/components/field"
 import { Spinner } from "@workspace/ui/components/spinner"
 
@@ -35,7 +35,6 @@ import { EmailOffNotice } from "./email-off-notice"
 import { EmailSourceBadge } from "./email-source-badge"
 import { SendTestButton } from "./send-test-button"
 import { SmtpCredentialFields } from "./smtp-credential-fields"
-import { SmtpField } from "./smtp-field"
 import { SmtpPresetField } from "./smtp-preset-field"
 
 type Result = { data: EmailSettings | null; error: { value: unknown } | null }
@@ -112,16 +111,17 @@ export function EmailSettingsForm({ initial }: { initial: EmailSettings }) {
       <form onSubmit={onSubmit} className="flex flex-col gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Email provider</CardTitle>
+            {/* The badge beside the title, not in CardAction, so a phone keeps the
+                description's full width. */}
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              Email provider
+              <EmailSourceBadge source={settings.source} />
+            </CardTitle>
 
             <CardDescription>
               Sign-in codes and links go out through it. Pick yours and enter
               its credentials, or use Custom SMTP for any other server.
             </CardDescription>
-
-            <CardAction>
-              <EmailSourceBadge source={settings.source} />
-            </CardAction>
           </CardHeader>
 
           <CardContent>
@@ -141,7 +141,7 @@ export function EmailSettingsForm({ initial }: { initial: EmailSettings }) {
                 keepPassword={keepPassword}
               />
 
-              <SmtpField
+              <CredentialField
                 id="smtp-from"
                 field={{
                   label: "From",

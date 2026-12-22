@@ -17,6 +17,7 @@ import {
   FieldSet,
 } from "@workspace/ui/components/field"
 import { Spinner } from "@workspace/ui/components/spinner"
+import type { StorageDraft } from "@workspace/ui/lib/storage-providers"
 
 import { applySettings } from "@/app/settings-actions"
 import { AddressesFields } from "@/components/install/addresses-fields"
@@ -24,6 +25,7 @@ import { DatabaseFields } from "@/components/install/database-fields"
 import { InstallDone } from "@/components/install/install-done"
 import { InstallError } from "@/components/install/install-error"
 import { OwnerFields } from "@/components/install/owner-fields"
+import { StorageFields } from "@/components/install/storage-fields"
 import type { Addresses, Database, DataMode, Owner } from "@/lib/install-types"
 
 import { AddressChangeNotice } from "./address-change-notice"
@@ -35,14 +37,20 @@ type Status =
   | { kind: "done" }
   | { kind: "failed"; error: string }
 
-/** Change settings: an installed Vendra's addresses and database, then a restart. */
+/** Change settings: an installed Vendra's addresses, database and storage, then a restart. */
 export function SettingsForm({
   current,
 }: {
-  current: { addresses: Addresses; database: Database }
+  current: {
+    addresses: Addresses
+    database: Database
+    storage: StorageDraft
+    storageSecret: boolean
+  }
 }) {
   const [addresses, setAddresses] = useState(current.addresses)
   const [database, setDatabase] = useState(current.database)
+  const [storage, setStorage] = useState(current.storage)
   const [data, setData] = useState<DataMode>("copy")
   const [owner, setOwner] = useState<Owner>({ email: "", password: "" })
   const [status, setStatus] = useState<Status>({ kind: "editing" })
@@ -51,7 +59,9 @@ export function SettingsForm({
     database.external !== current.database.external ||
     (database.external && database.url.trim() !== current.database.url)
   const changed =
-    moving || JSON.stringify(addresses) !== JSON.stringify(current.addresses)
+    moving ||
+    JSON.stringify(storage) !== JSON.stringify(current.storage) ||
+    JSON.stringify(addresses) !== JSON.stringify(current.addresses)
   const newAdminUrl = addresses.adminUrl.trim() !== current.addresses.adminUrl
 
   async function apply() {
@@ -59,6 +69,7 @@ export function SettingsForm({
     const result = await applySettings({
       addresses,
       database,
+      storage,
       data,
       owner,
     }).catch(() => ({
@@ -88,8 +99,8 @@ export function SettingsForm({
         <CardTitle>Change Vendra&apos;s setup</CardTitle>
 
         <CardDescription>
-          Vendra is installed on this server. Change where it&apos;s reached or
-          which database it uses; applying restarts it.
+          Vendra is installed on this server. Change where it&apos;s reached,
+          which database it uses or where files go; applying restarts it.
         </CardDescription>
       </CardHeader>
 
@@ -141,8 +152,27 @@ export function SettingsForm({
 
               <FieldSeparator />
 
+              <FieldSet>
+                <FieldLegend>Storage</FieldLegend>
+
+                <StorageFields
+                  value={storage}
+                  onChange={setStorage}
+                  saved={current.storageSecret ? current.storage : undefined}
+                />
+
+                {storage.preset !== current.storage.preset && (
+                  <FieldDescription>
+                    Files saved so far aren&apos;t moved. Those in this
+                    server&apos;s folder still show; others show again when you
+                    switch back.
+                  </FieldDescription>
+                )}
+              </FieldSet>
+
               <FieldDescription>
-                Email is set in the admin now: Admin &gt; Email.
+                Storage saved in Admin &gt; Storage wins over this one. Email is
+                set in Admin &gt; Email.
               </FieldDescription>
             </fieldset>
 

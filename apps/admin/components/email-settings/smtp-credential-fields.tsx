@@ -1,9 +1,9 @@
+import { CredentialField } from "@workspace/ui/components/credential-field"
 import { FieldGroup } from "@workspace/ui/components/field"
 
 import type { SmtpPreset } from "@/config/smtp-presets"
 import type { SmtpDraft } from "@/lib/smtp-form"
 
-import { SmtpField } from "./smtp-field"
 import { SmtpHostChoice } from "./smtp-host-choice"
 
 /** What the chosen provider needs from the owner; the preset fills in the rest. */
@@ -34,7 +34,7 @@ export function SmtpCredentialFields({
       )}
 
       {preset.region && (
-        <SmtpField
+        <CredentialField
           id="smtp-region"
           field={preset.region}
           value={draft.region}
@@ -46,7 +46,7 @@ export function SmtpCredentialFields({
 
       {custom && (
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
-          <SmtpField
+          <CredentialField
             id="smtp-host"
             field={{ label: "Host", placeholder: "smtp.example.com" }}
             value={draft.host}
@@ -54,7 +54,7 @@ export function SmtpCredentialFields({
             required
           />
 
-          <SmtpField
+          <CredentialField
             id="smtp-port"
             field={{ label: "Port" }}
             value={draft.port}
@@ -68,7 +68,7 @@ export function SmtpCredentialFields({
       )}
 
       {preset.userField && (
-        <SmtpField
+        <CredentialField
           id="smtp-user"
           field={preset.userField}
           value={draft.user}
@@ -78,7 +78,7 @@ export function SmtpCredentialFields({
       )}
 
       {secret && (
-        <SmtpField
+        <CredentialField
           id="smtp-pass"
           field={secret}
           value={draft.pass}

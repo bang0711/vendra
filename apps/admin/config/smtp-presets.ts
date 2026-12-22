@@ -1,11 +1,10 @@
-import { Server, type LucideIcon } from "lucide-react"
+import { Server } from "lucide-react"
+
+import type { Credential } from "@workspace/ui/components/credential-field"
+import type { Logo } from "@workspace/ui/components/provider-logo"
 
 /** A field the owner fills in for a provider. */
-export type CredentialField = {
-  label: string
-  placeholder?: string
-  description?: string
-}
+export type CredentialField = Credential
 
 export type SmtpPresetId =
   "gmail" | "outlook" | "resend" | "mailgun" | "ses" | "brevo" | "custom"
@@ -20,7 +19,7 @@ export type SmtpPreset = {
   description: string
   /** Its logo (files in public/brands; `dark` for dark mode), or a plain icon when there's
    * no logo to use. */
-  logo: { light: string; dark?: string } | LucideIcon
+  logo: Logo
   host?: string
   /** One host per kind of account or data region, e.g. Mailgun's US and EU; `hostsLabel`
    * names the choice. */

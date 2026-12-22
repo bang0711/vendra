@@ -77,6 +77,20 @@ export const AUDIT_ACTIONS: Record<string, AuditActionInfo> = {
     label: "Went back to the installer's email settings",
   },
   "settings.email-test-sent": { label: "Sent a test email" },
+  "settings.storage-updated": {
+    label: "Changed the storage",
+    describe: (details) =>
+      details?.secretChanged ? "With a new secret key" : null,
+  },
+  "settings.storage-tested": {
+    label: "Tested a storage",
+    describe: (details) => (details?.ok ? "It worked" : "It failed"),
+  },
+  "settings.storage-reset": {
+    label: "Went back to the installer's storage",
+  },
+  "media.uploaded": { label: "Uploaded a file" },
+  "media.deleted": { label: "Deleted a file" },
   "settings.appearance-updated": {
     label: "Changed the theme",
     describe: (details) => {

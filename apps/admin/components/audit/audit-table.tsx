@@ -9,6 +9,7 @@ import {
   dataGridFeatures,
 } from "@workspace/ui/components/reui/data-grid/data-grid"
 import { DataGridPagination } from "@workspace/ui/components/reui/data-grid/data-grid-pagination"
+import { DataGridScrollArea } from "@workspace/ui/components/reui/data-grid/data-grid-scroll-area"
 import { DataGridTable } from "@workspace/ui/components/reui/data-grid/data-grid-table"
 
 import type { AuditList } from "@/lib/audit"
@@ -46,7 +47,10 @@ export function AuditTable({ list }: { list: AuditList }) {
   return (
     <DataGrid table={table} recordCount={list.total}>
       <DataGridContainer>
-        <DataGridTable />
+        {/* Wider than the page on smaller screens: the columns scroll sideways. */}
+        <DataGridScrollArea orientation="horizontal">
+          <DataGridTable />
+        </DataGridScrollArea>
       </DataGridContainer>
 
       <DataGridPagination sizes={[20, 50, 100]} />

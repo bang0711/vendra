@@ -1,6 +1,7 @@
 import {
   Braces,
   Database,
+  Image,
   ListChecks,
   LogIn,
   Settings2,
@@ -20,6 +21,7 @@ export const AUDIT_AREAS: Record<
   settings: { label: "Settings", icon: Settings2 },
   database: { label: "Database", icon: Database },
   job: { label: "Jobs", icon: ListChecks },
+  media: { label: "Files", icon: Image },
   // Writes the safety net caught: routes that record no event of their own.
   api: { label: "Other", icon: Braces },
 }

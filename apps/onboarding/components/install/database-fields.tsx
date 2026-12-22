@@ -2,6 +2,7 @@ import { Database as DatabaseIcon } from "lucide-react"
 
 import { FieldGroup } from "@workspace/ui/components/field"
 
+import { testDatabase } from "@/app/actions"
 import type { Database } from "@/lib/install-types"
 
 import { ConnectionTest } from "./connection-test"
@@ -41,7 +42,11 @@ export function DatabaseFields({
             onChange={(url) => onChange({ ...value, url })}
           />
 
-          <ConnectionTest key={value.url} url={value.url} />
+          <ConnectionTest
+            key={value.url}
+            test={() => testDatabase(value.url)}
+            disabled={!value.url.trim()}
+          />
         </>
       )}
     </FieldGroup>

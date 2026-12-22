@@ -109,6 +109,24 @@ export function createApi(baseURL: string, headers?: HeadersGetter) {
       /** Runs every failed job again; says how many went back in the queue. */
       retryFailed: () => v1.job["retry-failed"].post(),
     },
+    storageSettings: {
+      /** Where uploaded files are kept, and where that was set; owner only. */
+      get: () => v1["storage-settings"].get(),
+      /** `status` 422 with the reason when the test file can't be saved and read back. */
+      update: (body: Parameters<(typeof v1)["storage-settings"]["put"]>[0]) =>
+        v1["storage-settings"].put(body),
+      /** Forgets what admin saved; the installer's storage (RustFS or disk) applies again. */
+      reset: () => v1["storage-settings"].delete(),
+      /** Saves, reads and deletes a test file with these settings, unsaved. */
+      test: (
+        body: Parameters<(typeof v1)["storage-settings"]["test"]["post"]>[0]
+      ) => v1["storage-settings"].test.post(body),
+    },
+    media: {
+      /** Uploads an image to the current storage; owner only. `status` 422 when it isn't one. */
+      upload: (file: File) => v1.media.post({ file }),
+      remove: (id: string) => v1.media({ id }).delete(),
+    },
     emailSettings: {
       /** The SMTP server sign-in emails go through, and where it was set; owner only. */
       get: () => v1["email-settings"].get(),

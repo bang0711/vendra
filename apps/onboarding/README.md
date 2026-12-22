@@ -38,16 +38,18 @@ docker run -it --rm -p 127.0.0.1:20080:20080 \
   certificate automatically (ports 80 and 443 must be open). For a local try,
   `http://admin.localhost` and `http://shop.localhost` work in the browser as they are.
 - Optional, each with a default: the storefront (on), an external PostgreSQL instead of the
-  install's own (off), and email by SMTP, a test inbox (Mailpit, its page on the server only)
-  or off. Afterwards they are plain `.env` settings: `COMPOSE_PROFILES`, `DATABASE_URL`,
-  `SMTP_*` (see `deployment/.env.example`).
+  install's own (off), where uploaded files go (RustFS on the server; or a folder, your own S3
+  server, or a cloud provider, with a connection test), and email by SMTP, a test
+  inbox (Mailpit, its page on the server only) or off. Afterwards they are plain `.env` settings:
+  `COMPOSE_PROFILES`, `DATABASE_URL`, `STORAGE_*`, `RUSTFS_*`, `SMTP_*` (see
+  `deployment/.env.example`).
 - Each installer installs its own release: `<namespace>/vendra:0.2.0` runs the `0.2.0` image.
 
 ## After the install
 
 The containers restart on their own (also after a reboot). With a folder mount, the folder is a
 normal Compose project: change `.env`, then `docker compose up -d` there. Keep
-`POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET`.
+`POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET` and `RUSTFS_*` (files in RustFS need its keys).
 
 ## Release
 

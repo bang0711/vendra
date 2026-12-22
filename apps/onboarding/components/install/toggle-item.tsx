@@ -33,7 +33,8 @@ export function ToggleItem({
       <ItemContent>
         <ItemTitle id={`${id}-title`}>{title}</ItemTitle>
 
-        <ItemDescription id={`${id}-description`}>
+        {/* Not clamped: on a phone the whole sentence still shows. */}
+        <ItemDescription id={`${id}-description`} className="line-clamp-none">
           {description}
         </ItemDescription>
       </ItemContent>

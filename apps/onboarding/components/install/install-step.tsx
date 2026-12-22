@@ -2,6 +2,10 @@
 
 import { Button } from "@workspace/ui/components/button"
 import { ItemGroup } from "@workspace/ui/components/item"
+import {
+  providerById,
+  type StorageDraft,
+} from "@workspace/ui/lib/storage-providers"
 
 import { TASKS } from "@/config/install-tasks"
 import { useInstall } from "@/hooks/use-install"
@@ -24,6 +28,7 @@ const EMAIL = {
 export function InstallStep({
   addresses,
   database,
+  storage,
   smtp,
   owner,
   onBack,
@@ -32,13 +37,14 @@ export function InstallStep({
 }: {
   addresses: Addresses
   database: Database
+  storage: StorageDraft
   smtp: Smtp
   owner: Owner
   onBack: () => void
   onStarted: () => void
   onFailed: () => void
 }) {
-  const install = useInstall({ addresses, database, smtp, owner })
+  const install = useInstall({ addresses, database, storage, smtp, owner })
 
   if (install.done) return <InstallDone adminUrl={addresses.adminUrl} />
 
@@ -90,6 +96,10 @@ export function InstallStep({
               ? // Only the host: the URL holds the password.
                 `External, at ${hostOf(database.url)}`
               : "Vendra's own PostgreSQL, on this server",
+          },
+          {
+            label: "Uploaded files",
+            value: providerById(storage.preset).name,
           },
           { label: "Email", value: EMAIL[smtp.mode](smtp) },
           { label: "Owner account", value: owner.email },

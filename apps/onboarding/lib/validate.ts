@@ -1,5 +1,13 @@
 import "server-only"
 
+import { randomBytes } from "node:crypto"
+
+import {
+  providerById,
+  storageSettings,
+  type StorageDraft,
+} from "@workspace/ui/lib/storage-providers"
+
 import { INBOX_FROM } from "@/config/email-modes"
 
 import type { Addresses, Database, Owner, Smtp } from "./install-types"
@@ -65,6 +73,71 @@ export function addressesEnv(input: Addresses): Parsed<Record<string, string>> {
   }
 }
 
+const LOCALHOST = ["localhost", "127.0.0.1", "[::1]"]
+
+/** Where uploaded files go, as .env lines, or what's wrong. An empty secret keeps the one in
+ * `previous` for the same provider. The built-in RustFS keeps its keys from `previous` too, so
+ * files saved there stay readable. */
+export function storageEnv(
+  draft: StorageDraft,
+  previous: Record<string, string>
+): Parsed<Record<string, string>> {
+  const provider = providerById(draft.preset)
+  const settings = storageSettings(draft)
+  const secret =
+    settings.secret ||
+    (previous.STORAGE_PRESET === settings.preset
+      ? (previous.STORAGE_SECRET_KEY ?? "")
+      : "")
+  const values = { ...settings, secret }
+
+  for (const [name, field] of Object.entries(provider.fields)) {
+    const value = values[name as keyof typeof values]
+    const required =
+      name === "region"
+        ? provider.fields.region?.required
+        : name !== "endpoint" || provider.kind !== "uploadcare"
+    if (required && !value) return fail(`Storage: enter the ${field.label}.`)
+    if (!ENV_SAFE.test(value) || value.length > 2000)
+      return fail(`Storage: ${field.label} can't contain ' or line breaks.`)
+  }
+  if (settings.region && !/^[a-z0-9-]+$/.test(settings.region))
+    return fail("Storage: a region has only lowercase letters, digits and -.")
+  if (settings.endpoint) {
+    let url: URL
+    try {
+      url = new URL(settings.endpoint)
+    } catch {
+      return fail("Storage: enter the address like https://s3.example.com.")
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:")
+      return fail("Storage: start the address with http:// or https://.")
+    // The backend runs in a container, where localhost is the container itself.
+    if (LOCALHOST.includes(url.hostname))
+      return fail(
+        "Storage: localhost is the backend's own container here. For a server on this machine, use host.docker.internal."
+      )
+  }
+
+  const rustfs = settings.kind === "rustfs"
+  const key = (bytes: number) => randomBytes(bytes).toString("hex")
+  return {
+    ok: true,
+    value: {
+      STORAGE_KIND: settings.kind,
+      STORAGE_PRESET: settings.preset,
+      STORAGE_ENDPOINT: settings.endpoint,
+      STORAGE_REGION: settings.region,
+      STORAGE_BUCKET: settings.bucket,
+      STORAGE_ACCESS_KEY: settings.accessKey,
+      STORAGE_SECRET_KEY: secret,
+      RUSTFS_ENDPOINT: rustfs ? "http://rustfs:9000" : "",
+      RUSTFS_ACCESS_KEY: previous.RUSTFS_ACCESS_KEY || key(10),
+      RUSTFS_SECRET_KEY: previous.RUSTFS_SECRET_KEY || key(24),
+    },
+  }
+}
+
 /** The .env line for the database: empty for the install's own Postgres. */
 export function databaseEnv(input: Database): Parsed<Record<string, string>> {
   if (!input.external) return { ok: true, value: { DATABASE_URL: "" } }
@@ -83,7 +156,7 @@ export function databaseEnv(input: Database): Parsed<Record<string, string>> {
   if (!url.hostname || !ENV_SAFE.test(raw) || raw.length > 2000)
     return fail("Database URL: enter a host, with no ' or line breaks.")
   // The backend runs in a container, where localhost is the container itself.
-  if (["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
+  if (LOCALHOST.includes(url.hostname))
     return fail(
       "Database URL: localhost is the backend's own container here. For a database on this server, use host.docker.internal."
     )

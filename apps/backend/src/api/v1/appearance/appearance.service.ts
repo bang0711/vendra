@@ -1,21 +1,15 @@
+import { imageType } from "../../../lib/image-type"
 import { prisma } from "../../../lib/prisma"
 import { API_V1 } from "../../prefix"
 
 const ID = 1
 
-/** The image type, read from the file's first bytes; null for anything else. */
-function imageType(bytes: Uint8Array): string | null {
-  const ascii = (from: number, to: number) =>
-    String.fromCharCode(...bytes.subarray(from, to))
-  if (ascii(1, 4) === "PNG" && bytes[0] === 0x89) return "image/png"
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
-    return "image/jpeg"
-  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp"
-  const head = new TextDecoder().decode(bytes.subarray(0, 512)).trimStart()
-  if (/^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(head))
-    return "image/svg+xml"
-  return null
-}
+const LOGO_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/svg+xml",
+])
 
 const view = (
   row: {
@@ -62,7 +56,7 @@ export const AppearanceService = {
   async setLogo(file: File) {
     const bytes = new Uint8Array(await file.arrayBuffer())
     const logoType = imageType(bytes)
-    if (!logoType) return null
+    if (!logoType || !LOGO_TYPES.has(logoType)) return null
     const data = { logo: bytes, logoType }
     return view(
       await prisma.appearance.upsert({

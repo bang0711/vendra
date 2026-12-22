@@ -13,6 +13,7 @@ src/
     <service>.constant.ts     fixed values the service shares
   lib/                 shared code: auth, prisma, mailer, jobs, migrations, encryption, audit
   lib/emails/          email templates
+  lib/storage/         where uploaded files go: disk, S3, Azure Blob, Uploadcare
   scripts/             migrate, create-owner, seed-load
   generated/prisma/    the Prisma client (generated, not edited)
 prisma/schema/         the schema, one file per area
@@ -22,8 +23,8 @@ prisma/migrations/     SQL migrations
 A service only has the files it needs; register its controller in `src/api/v1/index.ts`, then add
 its calls to `packages/api/src/index.ts`.
 
-Services: `appearance`, `auth`, `user`, `shop`, `health`, `sign-in-settings`, `email-settings`, `database`, `job`,
-`audit`.
+Services: `appearance`, `auth`, `user`, `shop`, `health`, `sign-in-settings`, `email-settings`,
+`storage-settings`, `media`, `database`, `job`, `audit`.
 
 ## Auth and access
 
@@ -51,16 +52,40 @@ Services: `appearance`, `auth`, `user`, `shop`, `health`, `sign-in-settings`, `e
   environment variables, else off. Saving verifies the login first. `POST /email-settings/test`
   sends with the settings in the request, unsaved. `lib/mailer.ts` always asks the service for
   the current transport.
+- **Storage** (`storage-settings`, one row): where uploaded files go, saved in Admin > Storage,
+  else the installer's choice in `STORAGE_KIND`, `STORAGE_PRESET`, `STORAGE_ENDPOINT`,
+  `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY` and `STORAGE_SECRET_KEY`. Without
+  `STORAGE_KIND`: the built-in RustFS when `RUSTFS_ENDPOINT` is set (with `RUSTFS_ACCESS_KEY` and
+  `RUSTFS_SECRET_KEY`), else the folder `MEDIA_DIR` (default `.media` in `apps/backend`).
+  Connecting and the test-file check live in `lib/storage/connect.ts`; `vendra check-storage`
+  (`src/scripts/check-storage.ts`) runs that check on the `STORAGE_*` values for the installer. Kinds, in `lib/storage/`: `disk`, `rustfs`, `s3` (Amazon S3, Google Cloud
+  Storage through its HMAC keys, R2, B2, Spaces, Wasabi, MinIO: Bun's own S3 client), `azure`
+  (Azure Blob REST API, Shared Key) and `uploadcare` (its upload and REST APIs). None needs an
+  SDK. Saving and `POST /storage-settings/test` save, read back and delete a test file first.
+  The backend creates the RustFS bucket (`vendra`) itself; other buckets and containers must
+  exist. A changed address or key needs the secret again, as with email.
 - **Appearance** (`appearance`, one row): the owner's theme color (`#rrggbb`, the admin builds the theme from it) and logo (PNG,
   JPEG, WebP or SVG, 512 KB at most, its type read from its first bytes), stored in the database.
   `GET /appearance` is public (the sign-in page needs it) and gives the logo's path with a
   version, so `GET /appearance/logo` can be cached for a year; it's sent with a CSP that keeps an
   SVG from running scripts. `GET /user/me` says whether the user is the owner.
 
+## Uploaded files (`media`)
+
+`POST /media` (owner) takes an image up to 10 MB: PNG, JPEG, WebP, GIF, AVIF or SVG, its type read
+from its first bytes (`lib/image-type.ts`). It goes to the current storage, and a `media` row
+keeps its storage kind and key there. `GET /media/:id` is public and streams the file through
+the API, so buckets stay private; it's cached for a year (a file never changes under its ID) and
+sent with a CSP that keeps an SVG from running scripts. Uploadcare files redirect to its CDN.
+`DELETE /media/:id` (owner) deletes the file and its row.
+
+Changing the storage doesn't move files: older ones are still read from this server's disk or
+RustFS, but not from a cloud provider that's no longer the current one.
+
 ## Audit log (`lib/audit.ts`)
 
 Stored in the `audit_event` table, shown in Admin > Audit log (`GET /api/v1/audit`, owner only,
-paged, filtered by area: `auth`, `user`, `settings`, `database`, `job`, `api`).
+paged, filtered by area: `auth`, `user`, `settings`, `database`, `job`, `media`, `api`).
 
 - An event is who (id and email, no foreign key so it outlives the account), the action
   (`area.what`, e.g. `user.added`), a target and details for people (never a secret), the IP and

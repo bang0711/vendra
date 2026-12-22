@@ -54,10 +54,15 @@ The wizard asks for:
    certificate automatically, so ports 80 and 443 must be open.
 2. **Database**: Vendra's own PostgreSQL, or yours by its URL. Test connection checks the URL
    before you install.
-3. **Email**: your SMTP provider, a test inbox, or off.
-4. **Owner account**: the email and password you sign in with.
+3. **Storage**: where uploaded files (product images) go. On the server: RustFS
+   (S3-compatible, the default), a plain folder, or your own S3 server. In the cloud: Amazon S3,
+   Google Cloud Storage, Azure Blob, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi,
+   Uploadcare or any S3-compatible storage. Test connection checks the keys before you install.
+4. **Email**: your SMTP provider, a test inbox, or off.
+5. **Owner account**: the email and password you sign in with.
 
-Every answer stays editable afterwards: email in the admin (Admin > Email); the database in the
+Every answer stays editable afterwards: email in the admin (Admin > Email); file storage in the
+admin too (Admin > Storage, the same providers) or with the installer; the database in the
 admin too (Admin > Database copies the shop into another PostgreSQL, then switches to it and
 restarts), or with the installer; and the addresses by running the install command again, which
 opens a Change settings page. See
@@ -86,8 +91,8 @@ bun run dev
 ```
 
 `bun run dev` sets up whatever is missing: it installs dependencies, creates the env files
-from their `.env.example`, starts PostgreSQL and Mailpit in Docker, and applies the database
-migrations. Then it starts every app and opens a dashboard of their logs.
+from their `.env.example`, starts PostgreSQL, Mailpit and RustFS (file storage) in Docker, and
+applies the database migrations. Then it starts every app and opens a dashboard of their logs.
 
 | App        | Address                                                 |
 | ---------- | ------------------------------------------------------- |

@@ -2,6 +2,8 @@
 
 import { join } from "node:path"
 
+import type { StorageDraft } from "@workspace/ui/lib/storage-providers"
+
 import { docker, tail } from "@/lib/docker"
 import { readEnv } from "@/lib/env-file"
 import { DEV, installDir, isInstalled } from "@/lib/install-dir"
@@ -17,7 +19,12 @@ import {
   clearSwitchedDatabase,
   switchedDatabaseUrl,
 } from "@/lib/switched-database"
-import { addressesEnv, checkOwner, databaseEnv } from "@/lib/validate"
+import {
+  addressesEnv,
+  checkOwner,
+  databaseEnv,
+  storageEnv,
+} from "@/lib/validate"
 
 const fail = (error: string): ActionResult => ({ ok: false, error })
 
@@ -55,12 +62,14 @@ function toggle(set: Set<string>, item: string, on: boolean) {
 }
 
 /**
- * Change settings, for an install that's done: new addresses and/or another database. Restarts
+ * Change settings, for an install that's done: new addresses, another database and/or another
+ * place for uploaded files. Restarts
  * Vendra with them; when it doesn't come up, puts the old settings back.
  */
 export async function applySettings(input: {
   addresses: Addresses
   database: Database
+  storage: StorageDraft
   data: DataMode
   owner: Owner
 }): Promise<ActionResult> {
@@ -74,6 +83,8 @@ export async function applySettings(input: {
   if (!database.ok) return database
 
   const before = await readEnv(join(dir, ".env"))
+  const storage = storageEnv(input.storage, before)
+  if (!storage.ok) return storage
   // A switch made in Admin > Database is where Vendra runs now; .env takes it over below.
   const switched = await switchedDatabaseUrl(dir)
   if (switched) before.DATABASE_URL = switched
@@ -94,10 +105,12 @@ export async function applySettings(input: {
   )
   toggle(profiles, "postgres", !input.database.external)
   toggle(profiles, "storefront", input.addresses.storefront)
+  toggle(profiles, "rustfs", storage.value.STORAGE_KIND === "rustfs")
   const after = {
     ...before,
     ...addresses.value,
     ...database.value,
+    ...storage.value,
     COMPOSE_PROFILES: [...profiles].join(","),
   }
 
@@ -223,6 +236,8 @@ export async function applySettings(input: {
     await compose(["--profile", "postgres", "stop", "postgres"])
   if (before.STOREFRONT_SITE && !input.addresses.storefront)
     await compose(["--profile", "storefront", "stop", "storefront"])
+  if (before.RUSTFS_ENDPOINT && !storage.value.RUSTFS_ENDPOINT)
+    await compose(["--profile", "rustfs", "stop", "rustfs"])
 
   if (owner) {
     const created = await docker(

@@ -8,10 +8,16 @@ import {
 } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 
-import type { CredentialField } from "@/config/smtp-presets"
+/** What a provider's form says about one of its settings. */
+export type Credential = {
+  label: string
+  placeholder?: string
+  description?: string
+}
 
-/** One labelled input of the Email form, with an optional hint and a "where to get it" link. */
-export function SmtpField({
+/** One labelled input of a provider's settings, with an optional hint and a "where to get it"
+ * link. */
+export function CredentialField({
   id,
   field,
   value,
@@ -20,7 +26,7 @@ export function SmtpField({
   ...props
 }: Omit<ComponentProps<typeof Input>, "id" | "value" | "onChange"> & {
   id: string
-  field: CredentialField
+  field: Credential
   value: string
   onChange: (value: string) => void
   link?: { label: string; url: string }

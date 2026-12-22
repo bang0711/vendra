@@ -1,0 +1,37 @@
+// Where uploaded files go, set on Admin > Storage. Always a single row (id 1); without it, the
+// installer's choice applies: built-in RustFS when RUSTFS_ENDPOINT is set, else this server's disk.
+model StorageSettings {
+  id        Int      @id @default(1)
+  // disk | rustfs | s3 | azure | uploadcare
+  kind      String
+  // Which provider the owner picked (aws, gcs, r2, ...); for Admin > Storage, never read here.
+  preset    String   @default("")
+  // s3: the provider's address (empty: AWS); azure: the blob address (empty: the account's);
+  // uploadcare: the CDN address files are served from.
+  endpoint  String   @default("")
+  region    String   @default("")
+  // s3: the bucket; azure: the container.
+  bucket    String   @default("")
+  // s3: the access key ID; azure: the account name; uploadcare: the public key.
+  accessKey String   @default("")
+  // The secret key, encrypted with BETTER_AUTH_SECRET; never sent to the browser.
+  secret    String   @default("")
+  updatedAt DateTime @updatedAt
+
+  @@map("storage_settings")
+}
+
+// An uploaded file. Served at /api/v1/media/<id>; its bytes never change, so it caches for good.
+model Media {
+  id        String   @id @default(uuid())
+  // The storage kind it was saved with, and its key there (Uploadcare's own file ID for that one).
+  kind      String
+  key       String
+  type      String
+  size      Int
+  // The uploaded file's name, for people.
+  name      String
+  createdAt DateTime @default(now())
+
+  @@map("media")
+}

@@ -114,3 +114,18 @@ Events older than 365 days are deleted daily; nothing else deletes them.
 **Why:** a year covers the questions an audit log answers (who changed this, who signed in last
 spring) while keeping the table from growing without end. It's a constant, not a setting, until
 someone needs another length.
+
+## Uploaded files: any provider, from the installer or the admin
+
+The installer and Admin > Storage offer the same providers, from one shared list. On the server:
+RustFS (S3-compatible, Apache 2.0, pinned to one version; the default), a plain folder, or the
+owner's own S3 server. In the cloud: Amazon S3, Google Cloud Storage, Azure Blob, R2, B2, Spaces,
+Wasabi, Uploadcare or any S3-compatible storage. The installer's choice sits in `.env`; one saved
+in the admin wins over it.
+Every provider is reached with Bun's S3 client or plain REST calls, no SDK. Files are streamed
+through the API, so buckets stay private and image URLs don't change with the provider. Changing
+the provider doesn't move existing files.
+
+**Why:** S3 is the common interface, and RustFS gives it on one server with no account; MinIO's
+open edition is no longer maintained. No SDKs keeps the image small. A copy job can move old files
+once shops have many.

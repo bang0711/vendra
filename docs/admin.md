@@ -18,6 +18,7 @@ cookie and sends visitors without one to `/sign-in`; the dashboard layout then a
 | `/admin/team`                                                      | Accounts (the owner adds people with a password) and the allowlist, saved per change |
 | `/admin/sign-in`                                                   | Sign-in methods, provider keys, app name, live preview                               |
 | `/admin/email`                                                     | SMTP server with provider presets, test email, reset to installer's                  |
+| `/admin/storage`                                                   | Where uploaded files go: this server or a cloud provider; test, reset                |
 | `/admin/database`                                                  | The database in use; copy the shop to another one, then switch and restart (3 steps) |
 | `/admin/jobs`                                                      | Background jobs: counts per state, list, rerun all failed                            |
 | `/admin/jobs/[id]`                                                 | One job: progress (per table for a copy), details, live log, cancel or rerun         |
@@ -35,7 +36,7 @@ components/     one folder per feature (database/, jobs/, email-settings/, ...);
 config/         data the UI shows: nav items, presets, labels, state styles
 lib/            the API client, types read off it, formatters
 hooks/          client hooks (useAuthAction, useJobAction, ...)
-public/brands/  provider logos for the email presets
+public/brands/  provider logos for the email and storage presets
 ```
 
 - The owner's theme and logo (Admin > Appearance) reach every page from the root layout.
@@ -48,7 +49,9 @@ public/brands/  provider logos for the email presets
   (`useAccentPreview`). The presets are in `config/accent-colors.ts`.
 - Each person picks the sidebar's layout (standard, floating or inset) in Admin > Appearance. It's
   kept in the `sidebar_variant` cookie, next to `sidebar_state`, so the dashboard layout renders
-  it on the server (`lib/sidebar-variant.ts`).
+  it on the server (`lib/sidebar-variant.ts`). The shell is the screen's height and only the page
+  scrolls, in a `ScrollArea` inside the panel, so the header stays put and the inset and floating
+  panels keep their margins.
 - One component per file, named after it in kebab-case. Keep `"use client"` components small.
 - Types of API data come from the client, not hand-written: e.g. `lib/jobs.ts` reads
   `JobList` off `Api["job"]["list"]`.
@@ -68,11 +71,15 @@ public/brands/  provider logos for the email presets
 
 The UI kit is shadcn/ui (Base UI) plus ReUI, installed once in `packages/ui` and shared by every
 app: `cd packages/ui && bunx shadcn@latest add <name>` (ReUI items as `@reui/<name>`). Import from
-`@workspace/ui/components/...`.
+`@workspace/ui/components/...`. Parts the admin shares with the installer live there too: the
+storage provider list (`lib/storage-providers.ts`), its cards and fields (`components/storage/`),
+`ProviderLogo` and `CredentialField` (also used by Admin > Email).
 
 - Use installed components before writing new ones; never restyle them (use `variant` and
   `size`).
 - Semantic color tokens; states as `Badge` `-light` variants; spacing with `gap-*`; no text
   smaller than `text-xs`.
 - Tooltips through `TooltipAction`, never the `title` attribute.
+- Scrolling regions use `ScrollArea` (tables: the data grid's `DataGridScrollArea`), never a bare
+  `overflow-auto`, so every scrollbar looks the same.
 - Tables use the ReUI data grid (`@tanstack/react-table` v9).

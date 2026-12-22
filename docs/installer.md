@@ -10,8 +10,16 @@ The install wizard, shipped in the same image as the rest. The user-facing guide
 
 1. Addresses of the admin and the storefront (or the admin alone).
 2. The database: the bundled Postgres or an external URL (tested before installing).
-3. Email: SMTP, a test inbox (Mailpit) or off.
-4. The owner account.
+3. Storage for uploaded files, from the provider list shared with Admin > Storage
+   (`packages/ui/src/lib/storage-providers.ts`). On this server: RustFS (the default: the `rustfs`
+   profile, its address and generated keys in `RUSTFS_*`), a folder in the backend's `media`
+   volume, or the owner's own S3 server (reached as `host.docker.internal`). In the cloud: Amazon
+   S3, Google Cloud Storage, Azure Blob, Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Wasabi,
+   Uploadcare or any S3-compatible storage. The choice goes into `STORAGE_*` (`storageEnv` in
+   `lib/validate.ts`). Test connection runs `vendra check-storage` in a throwaway container with
+   those values, the backend's own save, read and delete of a test file.
+4. Email: SMTP, a test inbox (Mailpit) or off.
+5. The owner account.
 
 It then writes `docker-compose.yml` and `.env` into `/install` (`lib/install-files.ts`), starts
 the services, creates the owner (`vendra create-owner`), marks the install with `INSTALLED_AT`,
@@ -27,6 +35,9 @@ the wizard (`app/settings-actions.ts`). It changes what the admin can't, because
 API have no Docker access:
 
 - **Addresses.** Rewrites the compose file and `.env`, then restarts the services.
+- **Storage.** The same providers as the wizard. An empty secret keeps the saved one for the
+  same provider. RustFS keys are kept, so switching back finds the files again; turning RustFS
+  off stops its container. A choice saved in Admin > Storage wins over this one.
 - **Database.** Switches Vendra to another Postgres. What happens to the data
   (`config/data-modes.ts`):
   - `copy`: stops Vendra, copies with `pg_dump` and `pg_restore --single-transaction` (from the

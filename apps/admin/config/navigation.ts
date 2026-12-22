@@ -1,6 +1,7 @@
 import {
   Database,
   FileText,
+  HardDrive,
   House,
   KeyRound,
   ListChecks,
@@ -50,6 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { title: "Sign-in", href: "/admin/sign-in", icon: KeyRound },
       { title: "Email", href: "/admin/email", icon: Mail },
       { title: "Database", href: "/admin/database", icon: Database },
+      { title: "Storage", href: "/admin/storage", icon: HardDrive },
       { title: "Jobs", href: "/admin/jobs", icon: ListChecks },
       { title: "Audit log", href: "/admin/audit-log", icon: ScrollText },
       { title: "Appearance", href: "/admin/appearance", icon: SunMoon },

@@ -3,6 +3,8 @@
 import { randomBytes } from "node:crypto"
 import { join } from "node:path"
 
+import type { StorageDraft } from "@workspace/ui/lib/storage-providers"
+
 import { MAILPIT_PORT } from "@/config/email-modes"
 import { docker, tail } from "@/lib/docker"
 import { readEnv } from "@/lib/env-file"
@@ -16,7 +18,13 @@ import type {
   Smtp,
   TestResult,
 } from "@/lib/install-types"
-import { addressesEnv, checkOwner, databaseEnv, smtpEnv } from "@/lib/validate"
+import {
+  addressesEnv,
+  checkOwner,
+  databaseEnv,
+  smtpEnv,
+  storageEnv,
+} from "@/lib/validate"
 
 const NO_DIR: ActionResult = {
   ok: false,
@@ -57,6 +65,7 @@ const secret = (bytes: number) => randomBytes(bytes).toString("hex")
 export async function writeConfig(input: {
   addresses: Addresses
   database: Database
+  storage: StorageDraft
   smtp: Smtp
 }): Promise<ActionResult> {
   const dir = installDir()
@@ -71,16 +80,20 @@ export async function writeConfig(input: {
   const smtp = smtpEnv(input.smtp)
   if (!smtp.ok) return smtp
 
+  // On a retry, keep the secrets: the database was already created with this password.
+  const envPath = join(dir, ".env")
+  const previous = await readEnv(envPath)
+  const storage = storageEnv(input.storage, previous)
+  if (!storage.ok) return storage
+
   // The optional services to start (docker-compose.yml profiles).
   const profiles = [
     !input.database.external && "postgres",
+    storage.value.STORAGE_KIND === "rustfs" && "rustfs",
     input.addresses.storefront && "storefront",
     input.smtp.mode === "mailpit" && "mailpit",
   ].filter(Boolean)
 
-  // On a retry, keep the secrets: the database was already created with this password.
-  const envPath = join(dir, ".env")
-  const previous = await readEnv(envPath)
   const env = {
     COMPOSE_PROFILES: profiles.join(","),
     ...addresses.value,
@@ -88,6 +101,7 @@ export async function writeConfig(input: {
     POSTGRES_PASSWORD: previous.POSTGRES_PASSWORD || secret(24),
     BETTER_AUTH_SECRET: previous.BETTER_AUTH_SECRET || secret(32),
     ...database.value,
+    ...storage.value,
     // The default; the test inbox's own port from the Email step replaces it.
     MAILPIT_PORT: String(MAILPIT_PORT),
     ...smtp.value,
@@ -159,6 +173,48 @@ export async function testDatabase(url: string): Promise<TestResult> {
     ok: true,
     detail: `Connected to PostgreSQL ${found.version.split(" ")[0]}. ${contents}`,
   }
+}
+
+/**
+ * The Storage step's Test connection: the backend's own check (save, read back and delete a test
+ * file) in a throwaway vendra container, so the answer matches the backend's.
+ */
+export async function testStorage(draft: StorageDraft): Promise<TestResult> {
+  const dir = installDir()
+  const previous = dir ? await readEnv(join(dir, ".env")) : {}
+  const storage = storageEnv(draft, previous)
+  if (!storage.ok) return storage
+  const env = Object.fromEntries(
+    Object.entries(storage.value).filter(([key]) => key.startsWith("STORAGE_"))
+  )
+
+  const { code, output } = await docker(
+    [
+      "run",
+      "--rm",
+      // Never fetch an image here: it would get the keys.
+      "--pull",
+      "never",
+      "--user",
+      "bun",
+      "--add-host",
+      "host.docker.internal:host-gateway",
+      // The keys come from the docker CLI's environment, not the command line.
+      ...Object.keys(env).flatMap((key) => ["--env", key]),
+      IMAGE,
+      "check-storage",
+    ],
+    { cwd: process.cwd(), env, timeoutMs: 60_000 }
+  )
+
+  if (code !== 0)
+    return {
+      ok: false,
+      error: /Unable to find image|No such image/.test(output)
+        ? `The ${IMAGE} image isn't on this machine. Build it first: bun run docker:build.`
+        : tail(output, 4),
+    }
+  return { ok: true, detail: "Saved a test file there and deleted it again." }
 }
 
 /** Step 2: pulls the images and starts every container, then waits until they're healthy. */

@@ -1,7 +1,7 @@
 "use client"
 
 import { AtSign, Plus } from "lucide-react"
-import { useRef, useState, type KeyboardEvent } from "react"
+import { useState, type KeyboardEvent } from "react"
 
 import {
   Field,
@@ -35,7 +35,6 @@ export function AllowlistEditor({
 }) {
   const [draft, setDraft] = useState("")
   const [error, setError] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
 
   function add() {
     if (disabled) return
@@ -63,7 +62,6 @@ export function AllowlistEditor({
 
         <InputGroup>
           <InputGroupInput
-            ref={inputRef}
             id="allowlist-entry"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -100,7 +98,7 @@ export function AllowlistEditor({
       </Field>
 
       {entries.length === 0 ? (
-        <AllowlistEmpty onAdd={() => inputRef.current?.focus()} />
+        <AllowlistEmpty />
       ) : (
         <ItemGroup aria-label="Allowlist">
           {entries.map((entry) => (

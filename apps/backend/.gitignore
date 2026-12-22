@@ -42,3 +42,4 @@ package-lock.json
 **/*.bun
 # prisma generated client
 /src/generated
+.media

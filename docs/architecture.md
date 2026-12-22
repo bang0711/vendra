@@ -43,11 +43,17 @@ placeholder pages too.
 | ------------ | ------------------------------------------------- | --------------------- |
 | `db`         | Postgres 17 in Docker (`docker-compose.yml`)      | localhost:5432        |
 | `mail`       | Mailpit: catches every email the API sends        | http://localhost:8025 |
+| `storage`    | RustFS: S3-compatible storage for uploads         | http://localhost:9000 |
 | `backend`    | Applies migrations, then runs the API with reload | http://localhost:3002 |
 | `studio`     | Prisma Studio                                     | http://localhost:5555 |
 | `admin`      | The admin                                         | http://localhost:3001 |
 | `storefront` | The storefront                                    | http://localhost:3000 |
 | `onboarding` | The installer, installing into `.vendra-dev/`     | http://localhost:3003 |
+
+Uploads go to RustFS through `RUSTFS_*` in `apps/backend/.env` (dev keys from its
+`.env.example`); the backend creates the `vendra` bucket. Without `RUSTFS_ENDPOINT` they go to
+`apps/backend/.media`. `bun run docker:clean` stops everything and removes the Docker volumes and
+images, `.media` included.
 
 `bun run down` stops them. Other root scripts: `typecheck`, `lint`, `lint:fix`, `format`,
 `install:reset` (removes the dev installer's test install), `docker:build`, `docker:release`,
@@ -69,10 +75,13 @@ is no automated test suite yet.
   picks which one. Containers restart by themselves; migrations run on every backend start.
 - The image runs on Alpine; the apps build in Debian stages. The Next apps don't resize images
   (`images.unoptimized`), so the Dockerfile deletes `sharp` from their builds.
-- Compose profiles switch optional parts on: the storefront, the bundled Postgres, Mailpit,
-  `tools` (a Postgres client image the installer uses for database moves).
+- Compose profiles switch optional parts on: the storefront, the bundled Postgres, RustFS
+  (S3-compatible storage for uploaded files, `rustfs/rustfs`), Mailpit, `tools` (a Postgres
+  client image the installer uses for database moves).
 - The backend has its own volume, `backend-state` at `/state` (`STATE_DIR`): Admin > Database
-  saves a database switch there, then the backend restarts itself on it.
+  saves a database switch there, then the backend restarts itself on it. Uploaded files go to
+  RustFS (its `rustfs-data` volume) or, without it, the backend's `media` volume at `/media`;
+  Admin > Storage can send them to a cloud provider instead.
 - `install.sh` starts the installer (see [installer.md](installer.md)); `uninstall.sh` removes an
   install.
 

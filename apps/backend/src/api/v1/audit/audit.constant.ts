@@ -5,5 +5,6 @@ export const AUDIT_AREAS = [
   "settings",
   "database",
   "job",
+  "media",
   "api",
 ] as const

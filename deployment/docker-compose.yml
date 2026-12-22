@@ -4,9 +4,10 @@
 name: vendra-prod
 
 # Optional services start only when their profile is in COMPOSE_PROFILES (.env): postgres
-# (off when DATABASE_URL points elsewhere), storefront, and mailpit (a test inbox).
+# (off when DATABASE_URL points elsewhere), rustfs (uploaded files; off: a folder), storefront,
+# and mailpit (a test inbox).
 
-# Every service but Postgres and Mailpit is the one vendra image (the root Dockerfile) in another role,
+# Every service but Postgres, RustFS and Mailpit is the one vendra image (the root Dockerfile) in another role,
 # as a non-root user; none gets the Docker socket.
 x-vendra: &vendra
   image: ${VENDRA_IMAGE:-vendra/vendra:latest}
@@ -30,12 +31,40 @@ services:
       timeout: 5s
       retries: 30
 
+  # S3-compatible storage for uploaded files, on this server. Only the backend reaches it; the
+  # backend creates its bucket. Admin > Storage can send new files to a cloud provider instead.
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    profiles: [rustfs]
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-}
+    volumes:
+      - rustfs-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "-fsS",
+          "-o",
+          "/dev/null",
+          "http://localhost:9000/health",
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
   # Applies the database migrations, then serves the API.
   backend:
     <<: *vendra
     command: backend
     depends_on:
       postgres:
+        condition: service_healthy
+        required: false
+      rustfs:
         condition: service_healthy
         required: false
     # Lets an external DATABASE_URL reach a database on this server as host.docker.internal.
@@ -59,8 +88,22 @@ services:
       # Admin > Database saves a switch to another database here, then restarts the backend; the
       # installer moves it into .env the next time it saves settings.
       STATE_DIR: /state
+      # Uploaded files: the installer's choice in STORAGE_* (empty: the built-in RustFS when it
+      # runs, else this folder). Admin > Storage overrides it.
+      RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT:-}
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-}
+      STORAGE_KIND: ${STORAGE_KIND:-}
+      STORAGE_PRESET: ${STORAGE_PRESET:-}
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
+      STORAGE_REGION: ${STORAGE_REGION:-}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-}
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-}
+      MEDIA_DIR: /media
     volumes:
       - backend-state:/state
+      - media:/media
     healthcheck:
       test:
         [
@@ -139,6 +182,8 @@ services:
 
 volumes:
   backend-state:
+  media:
   postgres-data:
+  rustfs-data:
   caddy-data:
   caddy-config:

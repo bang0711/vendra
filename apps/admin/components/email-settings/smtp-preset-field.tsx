@@ -5,14 +5,13 @@ import {
   FieldLabel,
   FieldTitle,
 } from "@workspace/ui/components/field"
+import { ProviderLogo } from "@workspace/ui/components/provider-logo"
 import {
   RadioGroup,
   RadioGroupItem,
 } from "@workspace/ui/components/radio-group"
 
 import type { SmtpPreset, SmtpPresetId } from "@/config/smtp-presets"
-
-import { ProviderLogo } from "./provider-logo"
 
 /** The email provider, as selectable cards; Custom SMTP for any other server. */
 export function SmtpPresetField({

@@ -21,7 +21,7 @@ export default async function Page() {
       <PageHeader
         title="Team"
         description="Everyone who can sign in to this admin, and who can get an account."
-        action={data && data.length > 1 ? <AddUserDialog /> : undefined}
+        action={data ? <AddUserDialog /> : undefined}
       />
 
       {data ? (

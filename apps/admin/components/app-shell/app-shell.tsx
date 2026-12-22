@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { ScrollArea } from "@workspace/ui/components/scroll-area"
 import { SidebarInset, SidebarProvider } from "@workspace/ui/components/sidebar"
 
 import type { SidebarVariant } from "@/lib/sidebar-variant"
@@ -25,15 +26,21 @@ export function AppShell({
   children: ReactNode
 }) {
   return (
-    <SidebarProvider defaultOpen={defaultOpen}>
+    // The shell is exactly the screen's height and only the page scrolls, inside the panel: the
+    // header stays put, and the inset and floating panels keep their edges and margins.
+    <SidebarProvider defaultOpen={defaultOpen} className="h-svh">
       <AppSidebar user={user} brand={brand} variant={variant} />
 
-      <SidebarInset className="min-w-0">
+      <SidebarInset className="min-w-0 overflow-hidden">
         <AppHeader />
 
-        <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6">
-          {children}
-        </main>
+        {/* flex-col lets the viewport shrink to the panel and scroll; min-h-full lets a short
+            page (a placeholder) still fill it. */}
+        <ScrollArea className="flex min-h-0 flex-1 flex-col">
+          <main className="flex min-h-full min-w-0 flex-col gap-6 p-4 md:p-6">
+            {children}
+          </main>
+        </ScrollArea>
       </SidebarInset>
     </SidebarProvider>
   )

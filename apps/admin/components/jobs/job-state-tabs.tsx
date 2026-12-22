@@ -4,6 +4,7 @@ import { ListChecks } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { Badge } from "@workspace/ui/components/reui/badge"
+import { ScrollArea, ScrollBar } from "@workspace/ui/components/scroll-area"
 import { Tabs, TabsList, TabsTrigger } from "@workspace/ui/components/tabs"
 
 import { JOB_STATES } from "@/config/job-states"
@@ -38,29 +39,33 @@ export function JobStateTabs({
   ]
 
   return (
-    // Scrolls sideways on narrow screens. overflow-x alone makes the y axis scroll too, and the
-    // active tab's underline hangs 1px below the list, which showed a vertical scrollbar.
-    <div className="max-w-full overflow-x-auto overflow-y-hidden pb-1">
-      <Tabs
-        value={current ?? "all"}
-        onValueChange={(value) =>
-          router.push(
-            value === "all" ? "/admin/jobs" : `/admin/jobs?state=${value}`
-          )
-        }
-      >
-        <TabsList variant="line" aria-label="Jobs by state">
-          {tabs.map(({ value, label, icon: Icon, count, badge }) => (
-            <TabsTrigger key={value} value={value}>
-              <Icon aria-hidden="true" />
+    // Scrolls sideways on narrow screens. pb-3 holds the active tab's underline (it hangs below
+    // the list) clear of the 10px scrollbar, and keeps the y axis from scrolling.
+    <ScrollArea className="max-w-full">
+      <div className="w-max pb-3">
+        <Tabs
+          value={current ?? "all"}
+          onValueChange={(value) =>
+            router.push(
+              value === "all" ? "/admin/jobs" : `/admin/jobs?state=${value}`
+            )
+          }
+        >
+          <TabsList variant="line" aria-label="Jobs by state">
+            {tabs.map(({ value, label, icon: Icon, count, badge }) => (
+              <TabsTrigger key={value} value={value}>
+                <Icon aria-hidden="true" />
 
-              {label}
+                {label}
 
-              <Badge variant={badge}>{count.toLocaleString("en-US")}</Badge>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-    </div>
+                <Badge variant={badge}>{count.toLocaleString("en-US")}</Badge>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
+
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   )
 }

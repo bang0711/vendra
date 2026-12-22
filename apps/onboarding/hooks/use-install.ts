@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 
+import type { StorageDraft } from "@workspace/ui/lib/storage-providers"
+
 import { createOwner, startServices, writeConfig } from "@/app/actions"
 import { TASKS, type TaskId } from "@/config/install-tasks"
 import type {
@@ -22,6 +24,7 @@ export type TaskState = "pending" | "running" | "done" | "failed"
 export function useInstall(input: {
   addresses: Addresses
   database: Database
+  storage: StorageDraft
   smtp: Smtp
   owner: Owner
 }) {
@@ -37,6 +40,7 @@ export function useInstall(input: {
       writeConfig({
         addresses: input.addresses,
         database: input.database,
+        storage: input.storage,
         smtp: input.smtp,
       }),
     services: () => startServices(),

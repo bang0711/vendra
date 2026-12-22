@@ -1,6 +1,6 @@
 {
   "name": "vendra",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "license": "MIT",
   "private": true,
   "scripts": {
@@ -9,7 +9,7 @@
     "build": "turbo build",
     "down": "dekit down",
     "attach": "dekit attach",
-    "docker:clean": "dekit down; docker compose down --volumes --rmi all --remove-orphans",
+    "docker:clean": "dekit down; docker compose down --volumes --rmi all --remove-orphans; rm -rf apps/backend/.media",
     "docker:build": "bash scripts/docker-images.sh",
     "docker:release": "bash scripts/docker-images.sh --push",
     "version:check": "bun scripts/check-version.ts",

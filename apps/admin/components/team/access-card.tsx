@@ -44,7 +44,7 @@ export function AccessCard({ initial }: { initial: string[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Access</CardTitle>
+        <CardTitle>Let people sign up</CardTitle>
 
         <CardDescription>
           Only emails and domains on the allowlist can get an account. People

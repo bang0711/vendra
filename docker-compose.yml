@@ -23,5 +23,18 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  # S3-compatible storage for uploads, like an install's built-in one (`bun run dev` starts it).
+  # The backend reaches it through RUSTFS_* in apps/backend/.env and creates its bucket.
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: rustfsdev
+      RUSTFS_SECRET_KEY: rustfsdev-secret
+    ports:
+      - "9000:9000"
+    volumes:
+      - rustfs-data:/data
+
 volumes:
   postgres-data:
+  rustfs-data:

@@ -48,6 +48,9 @@ EOM
   create-owner)
     exec bun /app/backend/dist/scripts/create-owner.js
     ;;
+  check-storage)
+    exec bun /app/backend/dist/scripts/check-storage.js
+    ;;
   *)
     exec "$role" "$@"
     ;;

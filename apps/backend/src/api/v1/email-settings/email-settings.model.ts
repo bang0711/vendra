@@ -16,6 +16,8 @@ export const EmailSettingsModel = {
       t.Literal("off"),
     ]),
     ...smtp,
+    // Empty when off: nothing is set yet.
+    host: t.String({ maxLength: 253 }),
     hasPassword: t.Boolean(),
   }),
   /** Leave out `pass` to keep the current password. */

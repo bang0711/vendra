@@ -32,9 +32,7 @@ export function ProviderRow({
           : `Add a client ID and secret to offer ${name}.`
       }
       badge={
-        !provider.configured && (
-          <Badge variant="warning-light">Not set up</Badge>
-        )
+        !provider.configured && <Badge variant="outline">Not set up</Badge>
       }
       checked={enabled}
       onCheckedChange={onEnabledChange}

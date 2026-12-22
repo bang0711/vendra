@@ -14,4 +14,4 @@ export type AuditEvent = AuditList["events"][number]
  * AUDIT_AREAS (api/v1/audit/audit.constant.ts); the API client types it as any string.
  */
 export type AuditArea =
-  "auth" | "user" | "settings" | "database" | "job" | "api"
+  "auth" | "user" | "settings" | "database" | "job" | "media" | "api"

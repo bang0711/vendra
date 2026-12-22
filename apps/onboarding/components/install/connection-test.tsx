@@ -11,19 +11,24 @@ import {
 } from "@workspace/ui/components/reui/alert"
 import { Spinner } from "@workspace/ui/components/spinner"
 
-import { testDatabase } from "@/app/actions"
 import type { TestResult } from "@/lib/install-types"
 
-/** Test connection for a database URL, with the result below. Give it `key={url}`, so an
- * edited URL clears the old result. */
-export function ConnectionTest({ url }: { url: string }) {
+/** A Test connection button that runs `test`, with the result below. Give it a `key` that changes
+ * with the settings tested, so edited settings clear the old result. */
+export function ConnectionTest({
+  test: run,
+  disabled,
+}: {
+  test: () => Promise<TestResult>
+  disabled?: boolean
+}) {
   const [pending, setPending] = useState(false)
   const [result, setResult] = useState<TestResult | null>(null)
 
   async function test() {
     setPending(true)
     setResult(
-      await testDatabase(url).catch((): TestResult => ({
+      await run().catch((): TestResult => ({
         ok: false,
         error: "Lost the connection to the installer.",
       }))
@@ -38,7 +43,7 @@ export function ConnectionTest({ url }: { url: string }) {
         variant="outline"
         size="sm"
         className="self-start"
-        disabled={pending || !url.trim()}
+        disabled={pending || disabled}
         onClick={test}
       >
         {pending && <Spinner aria-hidden="true" />}

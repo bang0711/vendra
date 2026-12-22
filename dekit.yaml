@@ -13,10 +13,16 @@ tasks:
     cmd: docker compose up --menu=false mailpit
     ready: { tcp: 1025 }
     stop: SIGINT
+  # RustFS from docker-compose.yml: S3-compatible storage for uploads, like an install's own
+  storage:
+    cmd: docker compose up --menu=false rustfs
+    ready:
+      cmd: curl -fsS http://localhost:9000/health
+    stop: SIGINT
   backend:
     cmd: bun run dev
     cwd: apps/backend
-    deps: [db, mail]
+    deps: [db, mail, storage]
     ready: { tcp: 3002 }
   # Prisma Studio: browse the database at http://localhost:5555 (after backend has migrated it)
   studio:
